@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REW.ai — Review · Exploit-Verify · Worktree-Patch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #EEF2F7;
+      --bg-slide: #FAFBFD;
+      --surface: #FFFFFF;
+      --surface-soft: #F4F7FB;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --ink-900: #0F172A;
+      --ink-700: #334155;
+      --ink-600: #475569;
+      --ink-500: #64748B;
+      --ink-400: #94A3B8;
+
+      --indigo: #4F46E5;
+      --indigo-soft: #EEF2FF;
+      --indigo-border: #C7D2FE;
+
+      --teal: #0D9488;
+      --teal-soft: #F0FDFA;
+      --teal-border: #99F6E4;
+
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+
+      --coral: #E11D48;
+      --coral-soft: #FFF1F2;
+      --coral-border: #FECDD3;
+
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --emerald-border: #A7F3D0;
+
+      --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+      --shadow-stage: 0 24px 64px -16px rgba(15, 23, 42, 0.14), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--ink-900);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Viewport & 16:9 Virtual Stage */
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(79, 70, 229, 0.07), transparent 42%),
+        radial-gradient(circle at 88% 86%, rgba(13, 148, 136, 0.07), transparent 42%),
+        var(--bg-outer);
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      background: var(--bg-slide);
+      border-radius: 16px;
+      box-shadow: var(--shadow-stage);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      overflow: hidden;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    /* Top Progress Bar */
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: #E2E8F0;
+      z-index: 40;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 9.09%;
+      background: linear-gradient(90deg, var(--indigo), var(--teal));
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* Slides Container */
+    .slides {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 40px 56px 68px 56px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(32px) scale(0.992);
+      transition:
+        opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.38s;
+      background: var(--bg-slide);
+      overflow: hidden;
+    }
+
+    .slide.prev {
+      transform: translateX(-32px) scale(0.992);
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0) scale(1);
+      z-index: 5;
+    }
+
+    /* Subtle Dot Grid Background Option */
+    .bg-dots {
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: -1px -1px;
+    }
+
+    .slide-wash-indigo {
+      background:
+        radial-gradient(circle at 86% 12%, rgba(79, 70, 229, 0.08), transparent 44%),
+        radial-gradient(circle at 10% 90%, rgba(13, 148, 136, 0.07), transparent 42%),
+        var(--bg-slide);
+    }
+
+    .slide-wash-teal {
+      background:
+        radial-gradient(circle at 90% 18%, rgba(13, 148, 136, 0.07), transparent 40%),
+        radial-gradient(circle at 8% 85%, rgba(79, 70, 229, 0.05), transparent 40%),
+        var(--bg-slide);
+    }
+
+    /* Stagger Entrance for Active Slide Children */
+    .slide.active .anim {
+      animation: riseIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .slide.active .anim-d1 { animation-delay: 0.06s; }
+    .slide.active .anim-d2 { animation-delay: 0.12s; }
+    .slide.active .anim-d3 { animation-delay: 0.18s; }
+    .slide.active .anim-d4 { animation-delay: 0.24s; }
+    .slide.active .anim-d5 { animation-delay: 0.30s; }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Common Header for Content Slides */
+    .slide-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+      margin-bottom: 10px;
+    }
+
+    .kicker.teal { background: var(--teal-soft); color: var(--teal); border-color: var(--teal-border); }
+    .kicker.amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .kicker.coral { background: var(--coral-soft); color: var(--coral); border-color: var(--coral-border); }
+    .kicker.emerald { background: var(--emerald-soft); color: var(--emerald); border-color: var(--emerald-border); }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      letter-spacing: -0.025em;
+      color: var(--ink-900);
+    }
+
+    .slide-title {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .slide-subtitle {
+      font-size: 15px;
+      color: var(--ink-600);
+      margin-top: 6px;
+      font-weight: 400;
+      line-height: 1.4;
+    }
+
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink-700);
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo), var(--teal));
+    }
+
+    /* Cards & Utilities */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .card-soft {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-700);
+    }
+
+    .pill-indigo { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo); }
+    .pill-teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
+    .pill-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+    .pill-coral { background: var(--coral-soft); border-color: var(--coral-border); color: var(--coral); }
+    .pill-emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+
+    .mono { font-family: var(--font-mono); }
+
+    .icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icon-indigo { background: var(--indigo-soft); color: var(--indigo); border: 1px solid var(--indigo-border); }
+    .icon-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+    .icon-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .icon-coral { background: var(--coral-soft); color: var(--coral); border: 1px solid var(--coral-border); }
+    .icon-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .icon-slate { background: #F1F5F9; color: var(--ink-700); border: 1px solid var(--border); }
+
+    .callout-bar {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      font-size: 14px;
+      color: var(--ink-700);
+    }
+
+    /* ---------------- SLIDE 1: HERO ---------------- */
+    .hero-wrap {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--indigo-border);
+      color: var(--indigo);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-size: 76px;
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      color: var(--ink-900);
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, var(--indigo), var(--teal));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .acronym-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .acronym-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-900);
+    }
+
+    .acronym-pill .letter {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .hero-pitch {
+      margin-top: 20px;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink-600);
+      max-width: 590px;
+    }
+
+    .hero-footer-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 26px;
+    }
+
+    .hero-visual-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    /* ---------------- SLIDE 2: MOTIVATION ---------------- */
+    .split-2 {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .flaw-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .flaw-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .flaw-card h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .flaw-card p {
+      font-size: 13.5px;
+      color: var(--ink-600);
+      line-height: 1.42;
+    }
+
+    /* ---------------- SLIDE 3: PROBLEM ---------------- */
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .problem-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .problem-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .problem-card.p-coral::before { background: var(--coral); }
+    .problem-card.p-amber::before { background: var(--amber); }
+    .problem-card.p-indigo::before { background: var(--indigo); }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+    }
+
+    .bullet-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13.8px;
+      line-height: 1.4;
+      color: var(--ink-700);
+    }
+
+    .b-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* ---------------- SLIDE 4: NOVELTY ---------------- */
+    .novelty-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .novelty-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .num-badge {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .novelty-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .novelty-card p {
+      font-size: 13.8px;
+      line-height: 1.46;
+      color: var(--ink-600);
+    }
+
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    /* ---------------- SLIDE 5: PIPELINE SVG ---------------- */
+    .pipeline-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 12px 18px;
+      box-shadow: var(--shadow-sm);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .pipe-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .pipe-node:hover {
+      filter: drop-shadow(0 6px 12px rgba(79, 70, 229, 0.16));
+    }
+
+    .pipe-inspector {
+      margin-top: 12px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13.5px;
+      color: var(--ink-700);
+      min-height: 46px;
+    }
+
+    /* ---------------- SLIDE 6: PRE-CHECKS & SANDBOX ---------------- */
+    .stage-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .check-row h4 {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-900);
+    }
+
+    .check-row p {
+      font-size: 12.5px;
+      color: var(--ink-600);
+      margin-top: 2px;
+    }
+
+    /* ---------------- SLIDE 7: ORCHESTRATOR ---------------- */
+    .orch-layout {
+      display: grid;
+      grid-template-columns: 0.82fr 1.18fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ---------------- SLIDE 8: VERIFIERS ---------------- */
+    .ver-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ---------------- SLIDE 9: WORKTREES & MERGER ---------------- */
+    .wt-top {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wt-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .gate-pill-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ---------------- SLIDE 10: BENCHMARK ---------------- */
+    .bench-layout {
+      display: grid;
+      grid-template-columns: 0.86fr 1.14fr;
+      gap: 22px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .metric-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    /* ---------------- SLIDE 11: SUMMARY ---------------- */
+    .pillar-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .pillar-mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 15px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pillar-mini h4 {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-900);
+      line-height: 1.25;
+    }
+
+    .pillar-mini p {
+      font-size: 12px;
+      color: var(--ink-600);
+      line-height: 1.38;
+    }
+
+    .scope-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ---------------- NAVIGATION CHROME ---------------- */
+    .nav-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-500);
+      font-weight: 500;
+      pointer-events: auto;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-700);
+      box-shadow: 0 1px 0 var(--border-strong);
+    }
+
+    .nav-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 8px;
+      box-shadow: var(--shadow-sm);
+      pointer-events: auto;
+    }
+
+    .nav-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--ink-700);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-700);
+      padding: 0 8px;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    .nav-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* ---------------- OVERVIEW MODAL (LIGHT THEME) ---------------- */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(241, 245, 249, 0.92);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      padding: 28px 40px;
+    }
+
+    .overview-modal.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .overview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      max-width: 1200px;
+      width: 100%;
+      margin-inline: auto;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+
+    .ov-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .ov-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--indigo);
+      box-shadow: var(--shadow-md);
+    }
+
+    .ov-card.current {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+
+    .ov-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .ov-title {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink-900);
+      line-height: 1.3;
+    }
+
+    .ov-tag {
+      font-size: 12px;
+      color: var(--ink-600);
+      margin-top: auto;
+    }
+
+    .close-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-900);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .close-btn:hover {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+      color: var(--indigo);
+    }
+
+    /* Print Support */
+    @media print {
+      html, body { overflow: visible; background: #fff; }
+      #viewport { display: block; height: auto; background: #fff; }
+      #stage { transform: none !important; box-shadow: none; border: none; height: auto; overflow: visible; }
+      .nav-bar, .progress-track, .overview-modal { display: none !important; }
+      .slide { position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important; page-break-after: always; height: 720px; width: 1280px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <!-- Top Progress Bar -->
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="slides" id="slidesContainer">
+
+        <!-- ==================== SLIDE 1: TITLE ==================== -->
+        <section class="slide active slide-wash-indigo bg-dots" data-title="REW.ai — Autonomous Security Engine" data-tag="Title">
+          <div class="hero-wrap">
+            <div class="anim">
+              <div class="hero-badge">
+                <span class="brand-dot"></span>
+                8th-Semester Capstone · Core Engine Architecture
+              </div>
+              <h1 class="hero-title">REW<span>.ai</span></h1>
+
+              <div class="acronym-strip anim anim-d1">
+                <div class="acronym-pill">
+                  <span class="letter" style="background:var(--indigo-soft);color:var(--indigo);">R</span>
+                  Review
+                </div>
+                <span style="color:var(--ink-400);font-weight:700;">·</span>
+                <div class="acronym-pill">
+                  <span class="letter" style="background:var(--teal-soft);color:var(--teal);">E</span>
+                  Exploit-Verify
+                </div>
+                <span style="color:var(--ink-400);font-weight:700;">·</span>
+                <div class="acronym-pill">
+                  <span class="letter" style="background:var(--amber-soft);color:var(--amber);">W</span>
+                  Worktree-Patch
+                </div>
+              </div>
+
+              <p class="hero-pitch anim anim-d2">
+                Connect a GitHub repo. Fast deterministic checks map the codebase, an AI Orchestrator proves real exploits in an isolated sandbox, and parallel worktree fixers open clean, verified Pull Requests.
+              </p>
+
+              <div class="hero-footer-strip anim anim-d3">
+                <span class="pill pill-indigo">Deterministic Pre-Scan</span>
+                <span class="pill pill-teal">Sandbox Proof</span>
+                <span class="pill pill-emerald">Verified PRs</span>
+                <span class="pill" style="color:var(--ink-500);">UI &amp; Deployment: TBD</span>
+              </div>
+            </div>
+
+            <!-- Right Hero Architecture Visual -->
+            <div class="hero-visual-card anim anim-d2">
+              <svg viewBox="0 0 450 420" width="100%" height="100%" aria-label="REW.ai 3-pillar loop">
+                <defs>
+                  <linearGradient id="gLine" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#4F46E5" />
+                    <stop offset="50%" stop-color="#0D9488" />
+                    <stop offset="100%" stop-color="#059669" />
+                  </linearGradient>
+                  <marker id="arrHero" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L8,5 L0,9 Z" fill="#64748B" />
+                  </marker>
+                </defs>
+
+                <!-- Top Repo Input -->
+                <rect x="105" y="10" width="240" height="46" rx="23" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
+                <circle cx="132" cy="33" r="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5" />
+                <path d="M128 33 L131 36 L136 30" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <text x="152" y="37" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">GitHub Repository Input</text>
+
+                <line x1="225" y1="56" x2="225" y2="82" stroke="#94A3B8" stroke-width="2" marker-end="url(#arrHero)" />
+
+                <!-- Pillar R -->
+                <rect x="14" y="88" width="422" height="84" rx="14" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.5" />
+                <rect x="30" y="108" width="44" height="44" rx="11" fill="#4F46E5" />
+                <text x="52" y="137" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">R</text>
+                <text x="88" y="122" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800" fill="#0F172A">Review &amp; Map</text>
+                <text x="88" y="142" font-family="Inter, sans-serif" font-size="12" fill="#475569">Free deterministic checks + dynamic Orchestrator</text>
+                <text x="88" y="159" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#4F46E5">Gitleaks · Semgrep · OSV · N Subagents</text>
+
+                <line x1="225" y1="172" x2="225" y2="196" stroke="#94A3B8" stroke-width="2" marker-end="url(#arrHero)" />
+
+                <!-- Pillar E -->
+                <rect x="14" y="202" width="422" height="84" rx="14" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.5" />
+                <rect x="30" y="222" width="44" height="44" rx="11" fill="#0D9488" />
+                <text x="52" y="251" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">E</text>
+                <text x="88" y="236" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800" fill="#0F172A">Exploit-Verify</text>
+                <text x="88" y="256" font-family="Inter, sans-serif" font-size="12" fill="#475569">Fresh-eyes Verifiers prove bugs in zero-net sandbox</text>
+                <text x="88" y="273" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#0D9488">Reproduce Exploit · Drop False Positives</text>
+
+                <line x1="225" y1="286" x2="225" y2="310" stroke="#94A3B8" stroke-width="2" marker-end="url(#arrHero)" />
+
+                <!-- Pillar W -->
+                <rect x="14" y="316" width="422" height="84" rx="14" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" />
+                <rect x="30" y="336" width="44" height="44" rx="11" fill="#059669" />
+                <text x="52" y="365" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">W</text>
+                <text x="88" y="350" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800" fill="#0F172A">Worktree-Patch &amp; Merge</text>
+                <text x="88" y="370" font-family="Inter, sans-serif" font-size="12" fill="#475569">Isolated Git worktrees + 3-way gate + Merger Agent</text>
+                <text x="88" y="387" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#059669">Clean PRs · Regression Tests · Action Checklist</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 2: MOTIVATION ==================== -->
+        <section class="slide slide-wash-teal" data-title="Motivation — The Vibe-Coding Security Gap" data-tag="Motivation">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker coral">01 · Motivation</div>
+              <h2 class="slide-title">Apps Ship in Days. Hidden Flaws Ship With Them.</h2>
+              <p class="slide-subtitle">AI coding assistants ("vibe coding") accelerated software velocity — leaving a widening security gap.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>REW.ai</div>
+          </div>
+
+          <div class="split-2">
+            <!-- Left Visual Chart Card -->
+            <div class="card anim anim-d1" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <span class="pill pill-coral" style="margin-bottom:10px;">The Velocity vs. Assurance Gap</span>
+                <h3 style="font-size:18px;margin-bottom:4px;">Code Output Outpaces Human Security Review</h3>
+                <p style="font-size:13.5px;color:var(--ink-600);">Everyday developers &amp; students build full-stack apps fast, without dedicated AppSec teams.</p>
+              </div>
+
+              <svg viewBox="0 0 460 220" width="100%" style="margin:10px 0;">
+                <defs>
+                  <linearGradient id="gapFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#E11D48" stop-opacity="0.16" />
+                    <stop offset="100%" stop-color="#E11D48" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <!-- Grid lines -->
+                <line x1="42" y1="30" x2="435" y2="30" stroke="#E2E8F0" stroke-dasharray="4 4" />
+                <line x1="42" y1="82" x2="435" y2="82" stroke="#E2E8F0" stroke-dasharray="4 4" />
+                <line x1="42" y1="134" x2="435" y2="134" stroke="#E2E8F0" stroke-dasharray="4 4" />
+                <line x1="42" y1="186" x2="435" y2="186" stroke="#CBD5E1" stroke-width="1.5" />
+                <line x1="42" y1="22" x2="42" y2="186" stroke="#CBD5E1" stroke-width="1.5" />
+
+                <!-- Gap Shaded Area -->
+                <path d="M52,165 C150,152 245,105 420,34 L420,148 C275,156 165,166 52,172 Z" fill="url(#gapFill)" />
+
+                <!-- AI Shipping Speed Curve -->
+                <path d="M52,165 C150,152 245,105 420,34" fill="none" stroke="#4F46E5" stroke-width="3.5" stroke-linecap="round" />
+                <circle cx="420" cy="34" r="5.5" fill="#4F46E5" />
+
+                <!-- Manual Security Review Curve -->
+                <path d="M52,172 C165,166 275,156 420,148" fill="none" stroke="#0D9488" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" />
+                <circle cx="420" cy="148" r="5" fill="#0D9488" />
+
+                <!-- Gap Callout Bracket -->
+                <line x1="358" y1="62" x2="358" y2="146" stroke="#E11D48" stroke-width="2" stroke-dasharray="3 3" />
+                <rect x="242" y="90" width="136" height="28" rx="8" fill="#FFF1F2" stroke="#FECDD3" />
+                <text x="310" y="108" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700" fill="#E11D48">Unverified Risk Gap</text>
+
+                <!-- Labels -->
+                <text x="236" y="22" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#4F46E5">AI-Assisted Dev Velocity</text>
+                <text x="275" y="172" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#0D9488">Manual Security Review</text>
+                <text x="48" y="206" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#64748B">Traditional Dev</text>
+                <text x="342" y="206" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#64748B">Vibe-Coded Era</text>
+              </svg>
+
+              <div style="display:flex;gap:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--ink-600);">
+                <strong style="color:var(--ink-900);">Reality:</strong> Static tools drown builders in false alarms, so warnings get ignored before launch.
+              </div>
+            </div>
+
+            <!-- Right 4 Common Flaws -->
+            <div class="flaw-grid anim anim-d2">
+              <div class="flaw-card">
+                <div class="icon-box icon-coral">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                </div>
+                <h3>Leaked Secrets</h3>
+                <p>API keys, DB passwords, and tokens committed to source files or buried in Git history.</p>
+                <span class="mono" style="font-size:11px;color:var(--coral);margin-top:auto;">.env · hardcoded keys</span>
+              </div>
+
+              <div class="flaw-card">
+                <div class="icon-box icon-amber">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                </div>
+                <h3>Broken Privacy (IDOR)</h3>
+                <p>User B views or modifies User A's private records simply by changing an ID in the URL.</p>
+                <span class="mono" style="font-size:11px;color:var(--amber);margin-top:auto;">GET /api/orders/1042</span>
+              </div>
+
+              <div class="flaw-card">
+                <div class="icon-box icon-indigo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                </div>
+                <h3>Fake &amp; Vulnerable Packages</h3>
+                <p>LLMs hallucinate package names ("slopsquatting") or pull outdated libraries with known CVEs.</p>
+                <span class="mono" style="font-size:11px;color:var(--indigo);margin-top:auto;">npm / PyPI supply chain</span>
+              </div>
+
+              <div class="flaw-card">
+                <div class="icon-box icon-teal">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+                </div>
+                <h3>Unprotected Doors</h3>
+                <p>Admin panels, internal APIs, or database endpoints accidentally left public without auth checks.</p>
+                <span class="mono" style="font-size:11px;color:var(--teal);margin-top:auto;">/admin · missing middleware</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout-bar anim anim-d3" style="margin-top:16px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="pill pill-indigo">Why Now</span>
+              <span>Security must become as <strong>automated, verifiable, and fast</strong> as AI-assisted development itself.</span>
+            </div>
+            <span class="mono" style="font-size:12px;color:var(--ink-500);">Shift-Left Verification</span>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 3: THE PROBLEM ==================== -->
+        <section class="slide slide-wash-indigo" data-title="The Problem — Why Current Approaches Break Down" data-tag="Problem">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker amber">02 · The Problem</div>
+              <h2 class="slide-title">Why Existing Scanners &amp; Basic AI Reviewers Fall Short</h2>
+              <p class="slide-subtitle">Detection without live proof creates noise; naive AI patching creates merge conflicts and regressions.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>REW.ai</div>
+          </div>
+
+          <div class="cols-3">
+            <!-- Col 1 -->
+            <div class="problem-card p-coral anim anim-d1">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="icon-box icon-coral">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <span class="pill pill-coral">Too Noisy</span>
+              </div>
+              <h3 style="font-size:18px;">Static-Only Scanners</h3>
+              <ul class="bullet-list">
+                <li>
+                  <span class="b-dot" style="background:var(--coral-soft);color:var(--coral);">✕</span>
+                  <span><strong>False-positive fatigue:</strong> Hundreds of pattern alerts that aren't actually exploitable.</span>
+                </li>
+                <li>
+                  <span class="b-dot" style="background:var(--coral-soft);color:var(--coral);">✕</span>
+                  <span><strong>Blind to runtime logic:</strong> Misses IDOR, broken auth flows, and multi-step business bugs.</span>
+                </li>
+                <li>
+                  <span class="b-dot" style="background:var(--coral-soft);color:var(--coral);">✕</span>
+                  <span><strong>Zero remediation:</strong> Leaves developers staring at alerts with no verified patch.</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Col 2 -->
+            <div class="problem-card p-amber anim anim-d2">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="icon-box icon-amber">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+                </div>
+                <span class="pill pill-amber">Unverified</span>
+              </div>
+              <h3 style="font-size:18px;">Naive AI Code Reviewers</h3>
+              <ul class="bullet-list">
+                <li>
+                  <span class="b-dot" style="background:var(--amber-soft);color:var(--amber);">✕</span>
+                  <span><strong>Context rot:</strong> Stuffing a repo into one giant prompt degrades reasoning &amp; misses bugs.</span>
+                </li>
+                <li>
+                  <span class="b-dot" style="background:var(--amber-soft);color:var(--amber);">✕</span>
+                  <span><strong>Hallucinated flaws:</strong> Guesses vulnerabilities from text without ever executing a proof.</span>
+                </li>
+                <li>
+                  <span class="b-dot" style="background:var(--amber-soft);color:var(--amber);">✕</span>
+                  <span><strong>Patch collisions:</strong> Parallel edits overwrite shared files or quietly break working features.</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Col 3 -->
+            <div class="problem-card p-indigo anim anim-d3">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="icon-box icon-indigo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <span class="pill pill-indigo">Doesn't Scale</span>
+              </div>
+              <h3 style="font-size:18px;">Manual Pentest &amp; Fix</h3>
+              <ul class="bullet-list">
+                <li>
+                  <span class="b-dot" style="background:var(--indigo-soft);color:var(--indigo);">✕</span>
+                  <span><strong>High bottleneck:</strong> Humans cannot manually pentest and patch every commit or side project.</span>
+                </li>
+                <li>
+                  <span class="b-dot" style="background:var(--indigo-soft);color:var(--indigo);">✕</span>
+                  <span><strong>Slow feedback loop:</strong> Audits happen weeks after vulnerable code already ships.</span>
+                </li>
+                <li>
+                  <span class="b-dot" style="background:var(--indigo-soft);color:var(--indigo);">✕</span>
+                  <span><strong>Missing regression tests:</strong> Fixed bugs silently reappear in future updates.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout-bar anim anim-d4" style="margin-top:18px;background:var(--indigo-soft);border-color:var(--indigo-border);">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span class="pill" style="background:var(--indigo);color:#fff;border-color:var(--indigo);">Core Problem Statement</span>
+              <span style="color:var(--ink-900);font-weight:500;">How do we <strong>prove real vulnerabilities</strong> at repo scale and <strong>ship conflict-free, non-breaking patches</strong> autonomously?</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 4: NOVELTY ==================== -->
+        <section class="slide slide-wash-teal" data-title="What Makes REW Novel — 4 Architectural Innovations" data-tag="Novelty">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker teal">03 · Novelty</div>
+              <h2 class="slide-title">Four Architectural Innovations Behind REW.ai</h2>
+              <p class="slide-subtitle">Engineered for precision, zero hallucination tolerance, and conflict-free multi-agent patching.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>REW.ai</div>
+          </div>
+
+          <div class="novelty-grid">
+            <!-- 01 -->
+            <div class="novelty-card anim anim-d1">
+              <div class="num-badge icon-indigo">01</div>
+              <div>
+                <h3>Deterministic Pre-Filter Before AI</h3>
+                <p>Free, repeatable tools catch secrets, unsafe patterns, and fake/vulnerable packages <em>before</em> spending a single LLM token — and auto-profile the repo layout.</p>
+                <div class="mini-tags">
+                  <span class="pill pill-indigo">Gitleaks + Semgrep + OSV</span>
+                  <span class="pill pill-coral">Hard Stop on Fake Packages</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 02 -->
+            <div class="novelty-card anim anim-d2">
+              <div class="num-badge icon-teal">02</div>
+              <div>
+                <h3>One Lead Orchestrator · N Moldable Agents</h3>
+                <p>No rigid hardcoded pipeline. One Lead Orchestrator uses the repo profile, Skills, Tools &amp; MCPs to spawn <strong>N</strong> scoped subagents — eliminating <em>context rot</em>.</p>
+                <div class="mini-tags">
+                  <span class="pill pill-teal">Adaptive N (2 to 10+)</span>
+                  <span class="pill">Code + Live UI/API</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 03 -->
+            <div class="novelty-card anim anim-d3">
+              <div class="num-badge icon-amber">03</div>
+              <div>
+                <h3>Independent "Fresh-Eyes" Verifier Wave</h3>
+                <p>Discoverers never grade their own work. Separate Verifier agents start with clean context to recreate exploits live, filtering out hallucinations &amp; noise.</p>
+                <div class="mini-tags">
+                  <span class="pill pill-amber">Zero Self-Grading</span>
+                  <span class="pill">Paired Normal-User Check</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 04 -->
+            <div class="novelty-card anim anim-d4">
+              <div class="num-badge icon-coral">04</div>
+              <div>
+                <h3>Git Worktrees + 3-Way Gate + Merger Agent</h3>
+                <p>Parallel Fixers patch inside isolated Git worktrees, must pass a 3-way <em>"Don't Cheat"</em> gate, and hand off to a Merger Agent for conflict-free PRs.</p>
+                <div class="mini-tags">
+                  <span class="pill pill-emerald">Builds · Blocks · Keeps UX</span>
+                  <span class="pill pill-coral">Auto Conflict Resolution</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 5: HIGH-LEVEL PIPELINE ==================== -->
+        <section class="slide bg-dots" data-title="High-Level Architecture — End-to-End Pipeline" data-tag="Architecture">
+          <div class="slide-header anim" style="margin-bottom:14px;">
+            <div>
+              <div class="kicker">04 · High-Level Technical Approach</div>
+              <h2 class="slide-title">End-to-End REW.ai Engine Pipeline</h2>
+              <p class="slide-subtitle">Seven coordinated stages with built-in safety gates, honest fallback, and automated merge verification.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>Hover any stage to inspect</div>
+          </div>
+
+          <div class="pipeline-box anim anim-d1">
+            <svg viewBox="0 0 1130 375" width="100%" height="100%" aria-label="REW End-to-End Architecture Flowchart">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M0,1 L9,5 L0,9 Z" fill="#64748B" />
+                </marker>
+                <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L9,5 L0,9 Z" fill="#E11D48" />
+                </marker>
+                <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L9,5 L0,9 Z" fill="#D97706" />
+                </marker>
+              </defs>
+
+              <!-- Row 1 Connectors -->
+              <line x1="152" y1="74" x2="196" y2="74" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="416" y1="74" x2="462" y2="74" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="692" y1="74" x2="742" y2="74" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+
+              <!-- Hard Stop Branch from Stage 2 -->
+              <line x1="306" y1="120" x2="306" y2="152" stroke="#E11D48" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrRed)" />
+              <text x="315" y="140" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#E11D48">Unsafe / Fake Pkg</text>
+
+              <!-- Code-Only Fallback Branch from Stage 3 -->
+              <line x1="577" y1="120" x2="577" y2="152" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrAmber)" />
+              <text x="586" y="140" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#D97706">Boot Fails</text>
+              <!-- Fallback rejoins Stage 4 -->
+              <path d="M685,176 L720,176 L720,96 L742,96" fill="none" stroke="#D97706" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrAmber)" />
+
+              <!-- Curve from Stage 4 (top right) down to Row 2 (Stage 5) -->
+              <path d="M1065,74 L1102,74 L1102,272 L1056,272" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+
+              <!-- Row 2 Connectors (Right to Left flow: Stage 5 -> Stage 6 -> Stage 7 -> Output) -->
+              <line x1="806" y1="272" x2="758" y2="272" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="508" y1="272" x2="460" y2="272" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="256" y1="272" x2="210" y2="272" stroke="#64748B" stroke-width="2" marker-end="url(#arr)" />
+
+              <!-- Noise Drop from Stage 5 -->
+              <line x1="930" y1="322" x2="930" y2="342" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="3 3" />
+              <rect x="836" y="342" width="188" height="28" rx="8" fill="#F1F5F9" stroke="#CBD5E1" />
+              <text x="930" y="360" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#64748B">✕ False Positives Dropped</text>
+
+              <!-- Rollback from Stage 6 -->
+              <line x1="632" y1="322" x2="632" y2="342" stroke="#D97706" stroke-width="1.6" stroke-dasharray="3 3" />
+              <rect x="492" y="342" width="280" height="28" rx="8" fill="#FFFBEB" stroke="#FDE68A" />
+              <text x="632" y="360" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#B45309">&gt;3x Fail → SECURITY_ACTION_REQUIRED.md</text>
+
+              <!-- STAGE 1: Connect Repo -->
+              <g class="pipe-node" data-stage="1">
+                <rect x="14" y="28" width="138" height="92" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" />
+                <rect x="24" y="38" width="38" height="20" rx="6" fill="#F1F5F9" />
+                <text x="43" y="52" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#475569">01</text>
+                <text x="24" y="78" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" fill="#0F172A">GitHub Repo</text>
+                <text x="24" y="96" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">Read code &amp;</text>
+                <text x="24" y="110" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">PR access</text>
+              </g>
+
+              <!-- STAGE 2: Deterministic Pre-Checks -->
+              <g class="pipe-node" data-stage="2">
+                <rect x="200" y="28" width="216" height="92" rx="14" fill="#EEF2FF" stroke="#818CF8" stroke-width="1.8" />
+                <rect x="212" y="38" width="84" height="20" rx="6" fill="#4F46E5" />
+                <text x="254" y="52" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">02 · NO AI</text>
+                <text x="212" y="77" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="800" fill="#0F172A">Deterministic Pre-Checks</text>
+                <text x="212" y="96" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Gitleaks · Semgrep · OSV</text>
+                <text x="212" y="111" font-family="Inter, sans-serif" font-size="11.5" fill="#4F46E5" font-weight="600">+ Auto Repo Profiler</text>
+              </g>
+
+              <!-- Hard Stop Node -->
+              <rect x="196" y="156" width="220" height="40" rx="10" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.5" />
+              <text x="306" y="173" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="800" fill="#E11D48">HARD STOP · Do Not Run Code</text>
+              <text x="306" y="188" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#9F1239">Emit Urgent Supply-Chain Report</text>
+
+              <!-- STAGE 3: Isolated Sandbox -->
+              <g class="pipe-node" data-stage="3">
+                <rect x="466" y="28" width="226" height="92" rx="14" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.8" />
+                <rect x="478" y="38" width="106" height="20" rx="6" fill="#0D9488" />
+                <text x="531" y="52" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">03 · ZERO-NET</text>
+                <text x="478" y="77" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="800" fill="#0F172A">Isolated Sandbox</text>
+                <text x="478" y="96" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Sealed container · User A &amp; B</text>
+                <text x="478" y="111" font-family="Inter, sans-serif" font-size="11.5" fill="#0D9488" font-weight="600">Live UI + API Test Harness</text>
+              </g>
+
+              <!-- Honest Fallback Node -->
+              <rect x="470" y="156" width="215" height="40" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5" />
+              <text x="577" y="173" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="800" fill="#B45309">Honest Code-Only Fallback</text>
+              <text x="577" y="188" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#92400E">Tagged "Not Live-Verified"</text>
+
+              <!-- STAGE 4: Lead Orchestrator & Moldable Agents -->
+              <g class="pipe-node" data-stage="4">
+                <rect x="746" y="20" width="318" height="108" rx="14" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2" />
+                <rect x="758" y="32" width="142" height="20" rx="6" fill="#4F46E5" />
+                <text x="829" y="46" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">04 · ORCHESTRATOR</text>
+                <text x="758" y="72" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800" fill="#0F172A">Lead Orchestrator → N Agents</text>
+                <text x="758" y="91" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Skills · Tools · MCPs · Anti-Context-Rot</text>
+                <text x="758" y="108" font-family="JetBrains Mono, monospace" font-size="11" fill="#4F46E5">Output: Structured Suspect Sheet</text>
+              </g>
+
+              <!-- STAGE 5: Independent Verifiers -->
+              <g class="pipe-node" data-stage="5">
+                <rect x="810" y="224" width="242" height="98" rx="14" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8" />
+                <rect x="822" y="235" width="118" height="20" rx="6" fill="#D97706" />
+                <text x="881" y="249" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">05 · FRESH EYES</text>
+                <text x="822" y="274" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800" fill="#0F172A">Independent Verifiers</text>
+                <text x="822" y="293" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Recreate exploits &amp; record</text>
+                <text x="822" y="309" font-family="Inter, sans-serif" font-size="11.5" fill="#B45309" font-weight="600">Paired Normal-User Check</text>
+              </g>
+
+              <!-- STAGE 6: Parallel Worktree Fixers -->
+              <g class="pipe-node" data-stage="6">
+                <rect x="512" y="224" width="242" height="98" rx="14" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8" />
+                <rect x="524" y="235" width="136" height="20" rx="6" fill="#0D9488" />
+                <text x="592" y="249" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">06 · GIT WORKTREES</text>
+                <text x="524" y="274" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800" fill="#0F172A">Parallel Fixer Agents</text>
+                <text x="524" y="293" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Isolated branches + 3-Way Gate:</text>
+                <text x="524" y="309" font-family="Inter, sans-serif" font-size="11.5" fill="#0D9488" font-weight="600">Builds · Exploit Blocked · UX OK</text>
+              </g>
+
+              <!-- STAGE 7: Merger Agent -->
+              <g class="pipe-node" data-stage="7">
+                <rect x="260" y="224" width="196" height="98" rx="14" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8" />
+                <rect x="272" y="235" width="96" height="20" rx="6" fill="#4F46E5" />
+                <text x="320" y="249" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">07 · MERGER</text>
+                <text x="272" y="274" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800" fill="#0F172A">Merger Agent</text>
+                <text x="272" y="293" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Combine worktrees,</text>
+                <text x="272" y="309" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">resolve conflicts &amp; retest</text>
+              </g>
+
+              <!-- OUTPUT: Verified PRs -->
+              <g class="pipe-node" data-stage="8">
+                <rect x="14" y="224" width="192" height="98" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2" />
+                <rect x="26" y="235" width="88" height="20" rx="6" fill="#059669" />
+                <text x="70" y="249" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">DELIVERABLE</text>
+                <text x="26" y="274" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800" fill="#0F172A">Verified PRs</text>
+                <text x="26" y="293" font-family="Inter, sans-serif" font-size="11.5" fill="#065F46">+ Regression Tests</text>
+                <text x="26" y="309" font-family="Inter, sans-serif" font-size="11.5" fill="#065F46">+ Action Checklist</text>
+              </g>
+            </svg>
+
+            <div class="pipe-inspector" id="pipeInspector">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="pill pill-indigo" id="pipeBadge">Pipeline Overview</span>
+                <span id="pipeText">Hover over any stage box above to see its exact inputs, safety checks, and outputs.</span>
+              </div>
+              <span class="mono" style="font-size:11.5px;color:var(--ink-500);" id="pipeTag">3 Built-In Safety Gates</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 6: PRE-CHECKS & SANDBOX ==================== -->
+        <section class="slide slide-wash-indigo" data-title="Stages 1–3 — Deterministic Pre-Checks & Sandbox" data-tag="Pre-Checks & Sandbox">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker">05 · Foundation Layers</div>
+              <h2 class="slide-title">Free Checks First, Sealed Sandbox Next</h2>
+              <p class="slide-subtitle">Zero AI tokens wasted on deterministic basics — and zero internet exposure during live exploit tests.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>Stages 2 &amp; 3</div>
+          </div>
+
+          <div class="split-2">
+            <!-- Left: Deterministic Pre-Checks -->
+            <div class="stage-col anim anim-d1">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="font-size:18px;">Deterministic Pre-Checks</h3>
+                <span class="pill pill-indigo">0 AI Tokens</span>
+              </div>
+
+              <div class="check-row">
+                <div class="icon-box icon-coral" style="width:36px;height:36px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/></svg>
+                </div>
+                <div>
+                  <h4>Gitleaks — Secrets &amp; History Scan</h4>
+                  <p>Catches exposed API keys, credentials, and tokens in files &amp; Git history.</p>
+                </div>
+              </div>
+
+              <div class="check-row">
+                <div class="icon-box icon-indigo" style="width:36px;height:36px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                </div>
+                <div>
+                  <h4>Semgrep — Fast Pattern Analysis</h4>
+                  <p>Instantly flags obvious insecure sinks, SQL patterns, and misconfigs.</p>
+                </div>
+              </div>
+
+              <div class="check-row" style="background:var(--coral-soft);border-color:var(--coral-border);">
+                <div class="icon-box icon-coral" style="width:36px;height:36px;background:#fff;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div>
+                  <h4 style="color:var(--coral);">OSV + npm/PyPI — Supply-Chain Hard Stop</h4>
+                  <p style="color:#9F1239;">Checks CVEs &amp; fake/hallucinated packages <em>before</em> install. Unsafe → abort execution.</p>
+                </div>
+              </div>
+
+              <div class="check-row" style="background:var(--teal-soft);border-color:var(--teal-border);">
+                <div class="icon-box icon-teal" style="width:36px;height:36px;background:#fff;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                </div>
+                <div>
+                  <h4 style="color:var(--teal);">Automatic Repo Profiler</h4>
+                  <p>Maps LOC, folder tree, frontend/backend split, pages &amp; API routes for the Orchestrator.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Isolated Sandbox & Honest Fallback -->
+            <div class="stage-col anim anim-d2">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="font-size:18px;">Isolated Sandbox &amp; Fallback</h3>
+                <span class="pill pill-teal">Zero Internet</span>
+              </div>
+
+              <svg viewBox="0 0 510 250" width="100%" style="flex:1;">
+                <defs>
+                  <marker id="arrS6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L9,5 L0,9 Z" fill="#64748B" />
+                  </marker>
+                </defs>
+                <!-- Outer Sealed Box -->
+                <rect x="12" y="10" width="486" height="128" rx="16" fill="#F0FDFA" stroke="#0D9488" stroke-width="2" stroke-dasharray="6 4" />
+                <rect x="28" y="20" width="166" height="22" rx="6" fill="#0D9488" />
+                <text x="111" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#FFFFFF">SEALED SANDBOX CONTAINER</text>
+
+                <!-- Zero Internet Pill -->
+                <rect x="332" y="20" width="152" height="22" rx="6" fill="#FFF1F2" stroke="#FECDD3" />
+                <text x="408" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#E11D48">✕ Internet  ✕ Host FS</text>
+
+                <!-- App Running Inside -->
+                <rect x="32" y="56" width="205" height="66" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.5" />
+                <text x="46" y="79" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="800" fill="#0F172A">Target Web App + DB</text>
+                <text x="46" y="98" font-family="Inter, sans-serif" font-size="11.5" fill="#475569">Seeded Test Accounts:</text>
+                <text x="46" y="113" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#0D9488">User A &amp; User B (seeded)</text>
+
+                <!-- Internal Harness -->
+                <line x1="237" y1="89" x2="275" y2="89" stroke="#0D9488" stroke-width="2" marker-end="url(#arrS6)" />
+                <rect x="280" y="56" width="200" height="66" rx="12" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.5" />
+                <text x="294" y="79" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="800" fill="#0F172A">Internal Probe Bus</text>
+                <text x="294" y="98" font-family="Inter, sans-serif" font-size="11.5" fill="#475569">Reachable only by REW</text>
+                <text x="294" y="113" font-family="JetBrains Mono, monospace" font-size="11" fill="#4F46E5">Browser + HTTP API Tools</text>
+
+                <!-- Split Outcomes -->
+                <line x1="150" y1="138" x2="150" y2="168" stroke="#059669" stroke-width="2" marker-end="url(#arrS6)" />
+                <line x1="360" y1="138" x2="360" y2="168" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrS6)" />
+
+                <!-- Outcome 1: Boots Cleanly -->
+                <rect x="18" y="174" width="230" height="66" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" />
+                <text x="32" y="196" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="800" fill="#065F46">✓ App Boots Cleanly</text>
+                <text x="32" y="214" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">Full Live + Code Mode</text>
+                <text x="32" y="229" font-family="Inter, sans-serif" font-size="11" fill="#475569">Real runtime exploit verification</text>
+
+                <!-- Outcome 2: Honest Fallback -->
+                <rect x="262" y="174" width="236" height="66" rx="12" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5" />
+                <text x="276" y="196" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="800" fill="#92400E">! Boot Fails → Honest Fallback</text>
+                <text x="276" y="214" font-family="Inter, sans-serif" font-size="11.5" fill="#B45309">Graceful Code-Only Mode</text>
+                <text x="276" y="229" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#78350F">Labeled "Not Live-Verified"</text>
+              </svg>
+
+              <div style="padding:10px 14px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:13px;color:var(--ink-700);">
+                <strong style="color:var(--ink-900);">Design Principle:</strong> Never crash on unbuildable repos, and never pretend a static guess was live-verified.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 7: ORCHESTRATOR ==================== -->
+        <section class="slide slide-wash-teal" data-title="Stage 4 — Lead Orchestrator & Anti-Context-Rot" data-tag="Orchestrator">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker teal">06 · Adaptive Investigation</div>
+              <h2 class="slide-title">Lead Orchestrator &amp; N Moldable Subagents</h2>
+              <p class="slide-subtitle">Replaces rigid pipelines with dynamic decomposition — eliminating LLM context rot on larger codebases.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>Stage 4</div>
+          </div>
+
+          <div class="orch-layout">
+            <!-- Left: Anti Context Rot Visual -->
+            <div class="card anim anim-d1" style="display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <span class="pill pill-coral" style="margin-bottom:8px;">The Problem: Context Rot</span>
+                <p style="font-size:13.5px;color:var(--ink-600);line-height:1.45;">Stuffing an entire repo into one prompt dilutes attention and causes missed logic flaws.</p>
+              </div>
+
+              <!-- Visual Meter Comparison -->
+              <div style="background:var(--coral-soft);border:1px solid var(--coral-border);border-radius:12px;padding:13px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--coral);margin-bottom:6px;">
+                  <span>Single Monolithic Prompt</span>
+                  <span>Accuracy Drops</span>
+                </div>
+                <div style="height:10px;border-radius:99px;background:#FFE4E6;overflow:hidden;">
+                  <div style="width:94%;height:100%;background:linear-gradient(90deg,#FB7185,#E11D48);"></div>
+                </div>
+                <div class="mono" style="font-size:10.5px;color:#9F1239;margin-top:6px;">1 huge context → noisy, shallow scan</div>
+              </div>
+
+              <div style="background:var(--teal-soft);border:1px solid var(--teal-border);border-radius:12px;padding:13px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--teal);margin-bottom:6px;">
+                  <span>REW Profile-Guided Slicing</span>
+                  <span>High Focus</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                  <div style="height:10px;border-radius:99px;background:var(--teal);"></div>
+                  <div style="height:10px;border-radius:99px;background:var(--teal);"></div>
+                  <div style="height:10px;border-radius:99px;background:var(--indigo);"></div>
+                  <div style="height:10px;border-radius:99px;background:var(--indigo);"></div>
+                </div>
+                <div class="mono" style="font-size:10.5px;color:#115E59;margin-top:6px;">N focused scopes · e.g. 2 (tiny) → 10+ (large)</div>
+              </div>
+
+              <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);">
+                <div style="font-family:var(--font-display);font-weight:700;font-size:13.5px;margin-bottom:6px;">Equipped, Not Hardcoded</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="pill pill-indigo">Skills (Playbooks)</span>
+                  <span class="pill pill-teal">Tools</span>
+                  <span class="pill pill-amber">MCP Connectors</span>
+                  <span class="pill">Plugins</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Hub-and-Spoke Orchestrator SVG -->
+            <div class="card anim anim-d2" style="display:flex;flex-direction:column;justify-content:center;padding:16px 18px;">
+              <svg viewBox="0 0 640 390" width="100%" height="100%">
+                <defs>
+                  <marker id="arrOrch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L9,5 L0,9 Z" fill="#4F46E5" />
+                  </marker>
+                  <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L9,5 L0,9 Z" fill="#0D9488" />
+                  </marker>
+                </defs>
+
+                <!-- Input: Repo Profile -->
+                <rect x="148" y="8" width="344" height="40" rx="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
+                <text x="320" y="32" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Input: Auto Repo Profile (LOC, Routes, UI)</text>
+                <line x1="320" y1="48" x2="320" y2="72" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrOrch)" />
+
+                <!-- Lead Orchestrator Hub -->
+                <rect x="135" y="78" width="370" height="74" rx="16" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2" />
+                <text x="320" y="106" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16.5" font-weight="800" fill="#0F172A">Lead Orchestrator Agent</text>
+                <text x="320" y="127" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#4338CA">Plans attack surface · Chunks repo · Spawns N tailored agents</text>
+
+                <!-- Fan-out Lines -->
+                <path d="M220,152 L105,196" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrOrch)" />
+                <path d="M320,152 L320,196" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrOrch)" />
+                <path d="M420,152 L535,196" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrOrch)" />
+
+                <!-- Subagent 1 -->
+                <rect x="16" y="202" width="186" height="84" rx="13" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.6" />
+                <rect x="28" y="213" width="70" height="18" rx="5" fill="#EEF2FF" />
+                <text x="63" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#4F46E5">AGENT #1</text>
+                <text x="28" y="248" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Auth &amp; API Auditor</text>
+                <text x="28" y="266" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">Code review + IDOR</text>
+                <text x="28" y="280" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">live HTTP probing</text>
+
+                <!-- Subagent 2 -->
+                <rect x="227" y="202" width="186" height="84" rx="13" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.6" />
+                <rect x="239" y="213" width="70" height="18" rx="5" fill="#F0FDFA" />
+                <text x="274" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0D9488">AGENT #2</text>
+                <text x="239" y="248" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Frontend &amp; XSS Bot</text>
+                <text x="239" y="266" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">Headless browser UI</text>
+                <text x="239" y="280" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">+ DOM sink checks</text>
+
+                <!-- Subagent N -->
+                <rect x="438" y="202" width="186" height="84" rx="13" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.6" />
+                <rect x="450" y="213" width="70" height="18" rx="5" fill="#FFFBEB" />
+                <text x="485" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#D97706">AGENT #N</text>
+                <text x="450" y="248" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">DB / Config / Logic</text>
+                <text x="450" y="266" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">SQLi, SSRF, admin</text>
+                <text x="450" y="280" font-family="Inter, sans-serif" font-size="11.5" fill="#64748B">routes &amp; custom flows</text>
+
+                <!-- Fan-in Lines -->
+                <path d="M105,286 L250,318" stroke="#0D9488" stroke-width="1.8" marker-end="url(#arrTeal)" />
+                <path d="M320,286 L320,318" stroke="#0D9488" stroke-width="1.8" marker-end="url(#arrTeal)" />
+                <path d="M535,286 L390,318" stroke="#0D9488" stroke-width="1.8" marker-end="url(#arrTeal)" />
+
+                <!-- Output Suspect Sheet -->
+                <rect x="34" y="324" width="572" height="58" rx="14" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8" />
+                <text x="320" y="348" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" fill="#0F172A">Structured Suspect Sheet</text>
+                <text x="320" y="368" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.8" fill="#0D9488">Severity (Crit–Low) · file:line / API Route · Plain Impact · Repro Script</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 8: VERIFIER WAVE ==================== -->
+        <section class="slide slide-wash-indigo" data-title="Stage 5 — Independent Fresh-Eyes Verifier Wave" data-tag="Verification">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker amber">07 · Zero-Trust Verification</div>
+              <h2 class="slide-title">Discoverers Never Grade Their Own Homework</h2>
+              <p class="slide-subtitle">An independent wave of fresh-context Verifiers proves every exploit live — killing AI hallucinations.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>Stage 5</div>
+          </div>
+
+          <div class="ver-layout">
+            <!-- Left Visual Funnel -->
+            <div class="card anim anim-d1" style="display:flex;align-items:center;justify-content:center;padding:18px;">
+              <svg viewBox="0 0 640 370" width="100%" height="100%">
+                <defs>
+                  <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L9,5 L0,9 Z" fill="#64748B" />
+                  </marker>
+                  <marker id="arrVGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L9,5 L0,9 Z" fill="#059669" />
+                  </marker>
+                  <marker id="arrVRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,1 L9,5 L0,9 Z" fill="#E11D48" />
+                  </marker>
+                </defs>
+
+                <!-- Step 1: Suspect Sheet -->
+                <rect x="20" y="16" width="600" height="66" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6" />
+                <text x="42" y="44" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800" fill="#0F172A">Raw Suspect Sheet from Discovery Wave</text>
+                <text x="42" y="64" font-family="Inter, sans-serif" font-size="12" fill="#64748B">e.g. 25–30 candidate flaws across frontend, backend &amp; config</text>
+                <rect x="494" y="31" width="108" height="34" rx="10" fill="#EEF2FF" stroke="#C7D2FE" />
+                <text x="548" y="53" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#4F46E5">25–30 Claims</text>
+
+                <line x1="320" y1="82" x2="320" y2="114" stroke="#64748B" stroke-width="2" marker-end="url(#arrV)" />
+
+                <!-- Step 2: Verifier Filter Box -->
+                <rect x="64" y="120" width="512" height="92" rx="16" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2" />
+                <rect x="82" y="132" width="150" height="22" rx="6" fill="#D97706" />
+                <text x="157" y="147" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#FFFFFF">FRESH-EYES VERIFIERS</text>
+                <text x="82" y="176" font-family="Plus Jakarta Sans, sans-serif" font-size="15.5" font-weight="800" fill="#0F172A">Independent Exploit Recreation &amp; Path Tracing</text>
+                <text x="82" y="196" font-family="Inter, sans-serif" font-size="12" fill="#78350F">Zero discovery chat history · Executes live PoC in sandbox (or deep static trace)</text>
+
+                <!-- Branch Left: Dropped -->
+                <path d="M210,212 L155,256" stroke="#E11D48" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrVRed)" />
+                <rect x="20" y="262" width="265" height="92" rx="14" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.6" />
+                <text x="38" y="288" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="800" fill="#E11D48">✕ Discarded Noise</text>
+                <text x="38" y="309" font-family="Inter, sans-serif" font-size="12" fill="#9F1239">• Unreproducible claims</text>
+                <text x="38" y="327" font-family="Inter, sans-serif" font-size="12" fill="#9F1239">• LLM hallucinations</text>
+                <text x="38" y="345" font-family="Inter, sans-serif" font-size="12" fill="#9F1239">• Low-value / theoretical noise</text>
+
+                <!-- Branch Right: Verified -->
+                <path d="M430,212 L480,256" stroke="#059669" stroke-width="2.2" marker-end="url(#arrVGreen)" />
+                <rect x="315" y="262" width="305" height="92" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.8" />
+                <text x="333" y="288" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="800" fill="#059669">✓ Verified Vulnerability Report</text>
+                <text x="333" y="309" font-family="Inter, sans-serif" font-size="12" fill="#065F46">• Executable exploit proof attached</text>
+                <text x="333" y="327" font-family="Inter, sans-serif" font-size="12" fill="#065F46">• Deduplicated &amp; grouped by root cause</text>
+                <text x="333" y="345" font-family="Inter, sans-serif" font-size="12" fill="#065F46">• Paired Normal-User Check recorded</text>
+              </svg>
+            </div>
+
+            <!-- Right: Paired Normal-User Check Spotlight -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card anim anim-d2" style="flex:1;display:flex;flex-direction:column;gap:12px;">
+                <span class="pill pill-teal" style="align-self:flex-start;">Key Safeguard</span>
+                <h3 style="font-size:18px;">Paired Normal-User Check</h3>
+                <p style="font-size:13.5px;color:var(--ink-600);line-height:1.45;">
+                  For every proven exploit, the Verifier also captures a legitimate baseline check on the exact same route:
+                </p>
+
+                <div style="background:var(--coral-soft);border:1px solid var(--coral-border);border-radius:11px;padding:12px;">
+                  <div class="mono" style="font-size:11px;font-weight:700;color:var(--coral);">EXPLOIT PROOF (MUST FAIL AFTER FIX)</div>
+                  <div style="font-size:13px;color:var(--ink-900);margin-top:4px;">User B requests <span class="mono">/api/profile/userA</span> → <strong>200 OK (Leaked!)</strong></div>
+                </div>
+
+                <div style="background:var(--emerald-soft);border:1px solid var(--emerald-border);border-radius:11px;padding:12px;">
+                  <div class="mono" style="font-size:11px;font-weight:700;color:var(--emerald);">NORMAL-USER CHECK (MUST STAY GREEN)</div>
+                  <div style="font-size:13px;color:var(--ink-900);margin-top:4px;">User A requests <span class="mono">/api/profile/userA</span> → <strong>200 OK (Works!)</strong></div>
+                </div>
+
+                <p style="font-size:12.5px;color:var(--ink-500);margin-top:auto;">
+                  Prevents downstream Fixer agents from "fixing" a bug by simply deleting or breaking the endpoint.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 9: WORKTREES, 3-WAY GATE & MERGER ==================== -->
+        <section class="slide slide-wash-teal" data-title="Stages 6–7 — Parallel Worktree Fixers & Merger Agent" data-tag="Fixers & Merger">
+          <div class="slide-header anim" style="margin-bottom:14px;">
+            <div>
+              <div class="kicker emerald">08 · Autonomous Remediation</div>
+              <h2 class="slide-title">Parallel Git Worktrees, 3-Way Gate &amp; Merger Agent</h2>
+              <p class="slide-subtitle">Fix bugs concurrently without file collisions, prove patches don't cheat, and merge cleanly into PRs.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>Stages 6 &amp; 7</div>
+          </div>
+
+          <div class="wt-top anim anim-d1">
+            <svg viewBox="0 0 1110 285" width="100%" height="100%">
+              <defs>
+                <marker id="arrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L9,5 L0,9 Z" fill="#64748B" />
+                </marker>
+                <marker id="arrWG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L9,5 L0,9 Z" fill="#059669" />
+                </marker>
+              </defs>
+
+              <!-- Base Verified Report -->
+              <rect x="12" y="92" width="164" height="100" rx="14" fill="#EEF2FF" stroke="#818CF8" stroke-width="1.8" />
+              <text x="94" y="124" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" fill="#0F172A">Verified Report</text>
+              <text x="94" y="145" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#475569">Root-cause grouped</text>
+              <text x="94" y="162" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#4F46E5">Bug #1 · #2 · #3</text>
+
+              <!-- Branch lines to Worktrees -->
+              <path d="M176,142 C205,142 205,46 236,46" fill="none" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrW)" />
+              <line x1="176" y1="142" x2="236" y2="142" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrW)" />
+              <path d="M176,142 C205,142 205,238 236,238" fill="none" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrW)" />
+
+              <!-- Worktree 1 -->
+              <rect x="242" y="14" width="224" height="66" rx="12" fill="#FFFFFF" stroke="#2DD4BF" stroke-width="1.6" />
+              <rect x="254" y="23" width="96" height="18" rx="5" fill="#F0FDFA" />
+              <text x="302" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0D9488">WORKTREE #1</text>
+              <text x="254" y="58" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Fixer A · IDOR Auth Check</text>
+              <text x="254" y="72" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#64748B">branch: rew/fix-idor</text>
+
+              <!-- Worktree 2 -->
+              <rect x="242" y="109" width="224" height="66" rx="12" fill="#FFFFFF" stroke="#818CF8" stroke-width="1.6" />
+              <rect x="254" y="118" width="96" height="18" rx="5" fill="#EEF2FF" />
+              <text x="302" y="131" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#4F46E5">WORKTREE #2</text>
+              <text x="254" y="153" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Fixer B · SQLi Parameterize</text>
+              <text x="254" y="167" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#64748B">branch: rew/fix-sqli</text>
+
+              <!-- Worktree 3 -->
+              <rect x="242" y="204" width="224" height="66" rx="12" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.6" />
+              <rect x="254" y="213" width="96" height="18" rx="5" fill="#FFFBEB" />
+              <text x="302" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#D97706">WORKTREE #3</text>
+              <text x="254" y="248" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Fixer C · Admin Route Guard</text>
+              <text x="254" y="262" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#64748B">branch: rew/fix-admin</text>
+
+              <!-- Connectors to 3-Way Gate -->
+              <line x1="466" y1="47" x2="508" y2="47" stroke="#059669" stroke-width="1.8" marker-end="url(#arrWG)" />
+              <line x1="466" y1="142" x2="508" y2="142" stroke="#059669" stroke-width="1.8" marker-end="url(#arrWG)" />
+              <line x1="466" y1="237" x2="508" y2="237" stroke="#059669" stroke-width="1.8" marker-end="url(#arrWG)" />
+
+              <!-- 3-Way Gate Pillar -->
+              <rect x="514" y="24" width="152" height="236" rx="16" fill="#ECFDF5" stroke="#059669" stroke-width="2" />
+              <text x="590" y="54" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" fill="#065F46">3-Way Gate</text>
+              <text x="590" y="72" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#059669">"DON'T CHEAT"</text>
+
+              <rect x="528" y="88" width="124" height="32" rx="8" fill="#FFFFFF" stroke="#A7F3D0" />
+              <text x="590" y="108" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#065F46">1. Builds &amp; Tests</text>
+
+              <rect x="528" y="128" width="124" height="32" rx="8" fill="#FFFFFF" stroke="#A7F3D0" />
+              <text x="590" y="148" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#065F46">2. Exploit Blocked</text>
+
+              <rect x="528" y="168" width="124" height="32" rx="8" fill="#FFFFFF" stroke="#A7F3D0" />
+              <text x="590" y="188" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#065F46">3. Normal UX OK</text>
+
+              <text x="590" y="224" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#047857">Max 3 retries / fix</text>
+              <text x="590" y="240" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#64748B">Fail → Clean Rollback</text>
+
+              <!-- Connector to Merger Agent -->
+              <line x1="666" y1="142" x2="708" y2="142" stroke="#4F46E5" stroke-width="2.2" marker-end="url(#arrW)" />
+
+              <!-- Merger Agent -->
+              <rect x="714" y="68" width="166" height="148" rx="16" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2" />
+              <rect x="734" y="82" width="126" height="20" rx="6" fill="#4F46E5" />
+              <text x="797" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">MERGER AGENT</text>
+              <text x="797" y="124" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" fill="#0F172A">Combine &amp; Verify</text>
+              <text x="797" y="145" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">Resolves overlapping</text>
+              <text x="797" y="161" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#334155">file conflicts (e.g. auth)</text>
+              <text x="797" y="186" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#4F46E5">Re-runs full suite</text>
+
+              <!-- Connectors to Outputs -->
+              <path d="M880,122 L916,86" stroke="#059669" stroke-width="2" marker-end="url(#arrWG)" />
+              <path d="M880,162 L916,198" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrW)" />
+
+              <!-- Output 1: Clean PRs -->
+              <rect x="922" y="34" width="176" height="96" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+              <text x="936" y="60" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="800" fill="#065F46">✓ Clean GitHub PRs</text>
+              <text x="936" y="80" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">• Conflict-free diffs</text>
+              <text x="936" y="97" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">• Severity &amp; context</text>
+              <text x="936" y="114" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">• Permanent PoC tests</text>
+
+              <!-- Output 2: Action Required -->
+              <rect x="922" y="152" width="176" height="96" rx="14" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.6" />
+              <text x="936" y="177" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#B45309">SECURITY_ACTION</text>
+              <text x="936" y="191" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#B45309">_REQUIRED.md</text>
+              <text x="936" y="212" font-family="Inter, sans-serif" font-size="11" fill="#78350F">• Key rotation steps</text>
+              <text x="936" y="229" font-family="Inter, sans-serif" font-size="11" fill="#78350F">• Unresolved (&gt;3× fail)</text>
+            </svg>
+          </div>
+
+          <div class="wt-bottom anim anim-d2">
+            <div class="gate-pill-card">
+              <div class="icon-box icon-teal" style="width:36px;height:36px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+              </div>
+              <div>
+                <div style="font-family:var(--font-display);font-weight:700;font-size:14px;">Zero Trampling</div>
+                <div style="font-size:12px;color:var(--ink-600);">Each Fixer owns an isolated worktree directory.</div>
+              </div>
+            </div>
+
+            <div class="gate-pill-card">
+              <div class="icon-box icon-emerald" style="width:36px;height:36px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div>
+                <div style="font-family:var(--font-display);font-weight:700;font-size:14px;">Regression Locked</div>
+                <div style="font-size:12px;color:var(--ink-600);">Exploit proofs become permanent automated tests.</div>
+              </div>
+            </div>
+
+            <div class="gate-pill-card">
+              <div class="icon-box icon-amber" style="width:36px;height:36px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <div>
+                <div style="font-family:var(--font-display);font-weight:700;font-size:14px;">Honest Escalation</div>
+                <div style="font-size:12px;color:var(--ink-600);">Non-code fixes (key rotation) go to Action Checklist.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 10: ACADEMIC BENCHMARK PLAN ==================== -->
+        <section class="slide slide-wash-indigo" data-title="Academic Evaluation — Benchmark Plan & Metrics" data-tag="Evaluation">
+          <div class="slide-header anim">
+            <div>
+              <div class="kicker">09 · Academic Validation</div>
+              <h2 class="slide-title">How We Measure Success: Capstone Benchmark Plan</h2>
+              <p class="slide-subtitle">Objective evaluation across an industry benchmark and a seeded "vibe-coded" test application.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>Evaluation</div>
+          </div>
+
+          <div class="bench-layout">
+            <!-- Left: 2 Benchmark Targets -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card anim anim-d1" style="flex:1;display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--indigo);">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span class="pill pill-indigo">Target 01 · Standard Benchmark</span>
+                  <span class="mono" style="font-size:11px;color:var(--ink-500);">Open Source</span>
+                </div>
+                <h3 style="font-size:20px;">OWASP Juice Shop</h3>
+                <p style="font-size:13.5px;color:var(--ink-600);line-height:1.45;">
+                  Industry-standard intentionally vulnerable web application covering OWASP Top 10 flaws at realistic repo scale.
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;">
+                  <span class="pill">Large Codebase</span>
+                  <span class="pill">Known Ground Truth</span>
+                  <span class="pill">Context-Rot Stress Test</span>
+                </div>
+              </div>
+
+              <div class="card anim anim-d2" style="flex:1;display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--teal);">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span class="pill pill-teal">Target 02 · Realistic Seeded App</span>
+                  <span class="mono" style="font-size:11px;color:var(--ink-500);">Custom Build</span>
+                </div>
+                <h3 style="font-size:20px;">Custom "Vibe-Coded" App</h3>
+                <p style="font-size:13.5px;color:var(--ink-600);line-height:1.45;">
+                  Purpose-built full-stack app seeded with 5 classic high-impact vulnerabilities to measure end-to-end remediation:
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;">
+                  <span class="pill pill-coral">Leaked Secret</span>
+                  <span class="pill pill-amber">IDOR</span>
+                  <span class="pill pill-indigo">SQLi</span>
+                  <span class="pill pill-teal">XSS</span>
+                  <span class="pill">Exposed Admin</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 4 Core Metrics -->
+            <div class="metric-grid anim anim-d2">
+              <div class="metric-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="icon-box icon-amber">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                  </div>
+                  <span class="metric-tag" style="background:var(--amber-soft);color:var(--amber);">METRIC 01</span>
+                </div>
+                <div>
+                  <h3 style="font-size:17px;margin-bottom:5px;">False Alarm Filtering</h3>
+                  <p style="font-size:13px;color:var(--ink-600);line-height:1.42;">% of suspect claims from Discovery accurately caught and dropped by the Verifier wave.</p>
+                </div>
+                <div class="mono" style="font-size:11.5px;color:var(--amber);padding-top:8px;border-top:1px solid var(--border);">Dropped Noise / Total Suspects</div>
+              </div>
+
+              <div class="metric-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="icon-box icon-teal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                  </div>
+                  <span class="metric-tag" style="background:var(--teal-soft);color:var(--teal);">METRIC 02</span>
+                </div>
+                <div>
+                  <h3 style="font-size:17px;margin-bottom:5px;">Verification Rate</h3>
+                  <p style="font-size:13px;color:var(--ink-600);line-height:1.42;">% of real seeded bugs independently reproduced and proven with working PoCs.</p>
+                </div>
+                <div class="mono" style="font-size:11.5px;color:var(--teal);padding-top:8px;border-top:1px solid var(--border);">Proven Real Bugs / Seeded Bugs</div>
+              </div>
+
+              <div class="metric-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="icon-box icon-emerald">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                  </div>
+                  <span class="metric-tag" style="background:var(--emerald-soft);color:var(--emerald);">METRIC 03</span>
+                </div>
+                <div>
+                  <h3 style="font-size:17px;margin-bottom:5px;">Clean Patch Rate</h3>
+                  <p style="font-size:13px;color:var(--ink-600);line-height:1.42;">% of verified flaws patched, merged cleanly, blocking the attack &amp; preserving normal UX.</p>
+                </div>
+                <div class="mono" style="font-size:11.5px;color:var(--emerald);padding-top:8px;border-top:1px solid var(--border);">Merged 3-Way Fixes / Verified Bugs</div>
+              </div>
+
+              <div class="metric-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div class="icon-box icon-indigo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  </div>
+                  <span class="metric-tag" style="background:var(--indigo-soft);color:var(--indigo);">METRIC 04</span>
+                </div>
+                <div>
+                  <h3 style="font-size:17px;margin-bottom:5px;">Token &amp; Time Efficiency</h3>
+                  <p style="font-size:13px;color:var(--ink-600);line-height:1.42;">LLM tokens and wall-clock time saved by running deterministic pre-checks before AI.</p>
+                </div>
+                <div class="mono" style="font-size:11.5px;color:var(--indigo);padding-top:8px;border-top:1px solid var(--border);">Baseline AI vs. Pre-Filter + REW</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 11: SUMMARY & CLOSING ==================== -->
+        <section class="slide slide-wash-teal bg-dots" data-title="Summary & Capstone Scope" data-tag="Summary">
+          <div class="slide-header anim" style="margin-bottom:16px;">
+            <div>
+              <div class="kicker emerald">10 · Summary &amp; Scope</div>
+              <h2 class="slide-title">Why REW.ai Works — and What's Next</h2>
+              <p class="slide-subtitle">Focused strictly on core engine rigor for our 8th-semester capstone.</p>
+            </div>
+            <div class="brand-chip"><span class="brand-dot"></span>REW.ai</div>
+          </div>
+
+          <!-- 5 Pillars Strip -->
+          <div class="pillar-row anim anim-d1">
+            <div class="pillar-mini">
+              <span class="mono" style="font-size:11px;font-weight:700;color:var(--indigo);">01</span>
+              <h4>Free Checks First</h4>
+              <p>Deterministic tools map &amp; filter before AI spends a token.</p>
+            </div>
+            <div class="pillar-mini">
+              <span class="mono" style="font-size:11px;font-weight:700;color:var(--teal);">02</span>
+              <h4>True Orchestration</h4>
+              <p>Dynamic N subagents adapt to repo size to beat context rot.</p>
+            </div>
+            <div class="pillar-mini">
+              <span class="mono" style="font-size:11px;font-weight:700;color:var(--amber);">03</span>
+              <h4>Zero Self-Grading</h4>
+              <p>Fresh-eyes Verifiers prove exploits and kill hallucinations.</p>
+            </div>
+            <div class="pillar-mini">
+              <span class="mono" style="font-size:11px;font-weight:700;color:var(--coral);">04</span>
+              <h4>Parallel Worktrees</h4>
+              <p>Isolated branches + Merger Agent eliminate patch collisions.</p>
+            </div>
+            <div class="pillar-mini">
+              <span class="mono" style="font-size:11px;font-weight:700;color:var(--emerald);">05</span>
+              <h4>Verified PRs Only</h4>
+              <p>3-way gate proves attacks stop while normal UX stays intact.</p>
+            </div>
+          </div>
+
+          <!-- Scope vs TBD -->
+          <div class="scope-grid anim anim-d2">
+            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="font-size:17px;">Capstone Core Focus (In Scope)</h3>
+                <span class="pill pill-emerald">Engine First</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+                <div class="card-soft" style="padding:12px;">
+                  <div style="font-weight:700;font-size:13.5px;margin-bottom:3px;">Pre-Checks &amp; Profiler</div>
+                  <div style="font-size:12px;color:var(--ink-600);">Gitleaks, Semgrep, OSV hard stop &amp; codebase mapper.</div>
+                </div>
+                <div class="card-soft" style="padding:12px;">
+                  <div style="font-weight:700;font-size:13.5px;margin-bottom:3px;">Zero-Net Sandbox</div>
+                  <div style="font-size:12px;color:var(--ink-600);">Containerized test runner + honest Code-Only fallback.</div>
+                </div>
+                <div class="card-soft" style="padding:12px;">
+                  <div style="font-weight:700;font-size:13.5px;margin-bottom:3px;">Multi-Agent Loop</div>
+                  <div style="font-size:12px;color:var(--ink-600);">Orchestrator, Verifiers, Worktree Fixers &amp; Merger.</div>
+                </div>
+                <div class="card-soft" style="padding:12px;">
+                  <div style="font-weight:700;font-size:13.5px;margin-bottom:3px;">Empirical Benchmarks</div>
+                  <div style="font-size:12px;color:var(--ink-600);">Juice Shop + seeded vibe-coded app metrics.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(155deg,#FFFFFF 55%,#EEF2FF 100%);">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <h3 style="font-size:17px;">Intentionally Open (TBD)</h3>
+                  <span class="pill pill-amber">Flexible</span>
+                </div>
+                <ul class="bullet-list" style="gap:8px;">
+                  <li>
+                    <span class="b-dot" style="background:var(--amber-soft);color:var(--amber);">?</span>
+                    <span><strong>Deployment Target:</strong> Local developer runner vs. remote cloud container.</span>
+                  </li>
+                  <li>
+                    <span class="b-dot" style="background:var(--amber-soft);color:var(--amber);">?</span>
+                    <span><strong>User Interface:</strong> CLI, GitHub App comments, or web dashboard — decided after core engine validation.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div style="margin-top:14px;padding:14px 16px;border-radius:12px;background:#FFFFFF;border:1px solid var(--indigo-border);display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--ink-900);">REW<span style="color:var(--indigo);">.ai</span></div>
+                  <div style="font-size:12px;color:var(--ink-600);">Review · Exploit-Verify · Worktree-Patch</div>
+                </div>
+                <span class="pill pill-indigo" style="font-size:13px;padding:6px 14px;">Thank You · Q&amp;A</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Bottom Floating Navigation Chrome -->
+      <div class="nav-bar">
+        <div class="nav-left">
+          <span><span class="kbd">←</span> <span class="kbd">→</span> Navigate</span>
+          <span><span class="kbd">G</span> Overview</span>
+          <span><span class="kbd">F</span> Fullscreen</span>
+        </div>
+
+        <div class="nav-controls">
+          <button class="nav-btn" id="prevBtn" title="Previous slide (←)" aria-label="Previous slide">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span class="slide-counter" id="slideCounter">01 / 11</span>
+          <button class="nav-btn" id="nextBtn" title="Next slide (→)" aria-label="Next slide">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="nav-divider"></div>
+          <button class="nav-btn" id="overviewBtn" title="Slide Overview (G)" aria-label="Slide overview">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </button>
+          <button class="nav-btn" id="fullscreenBtn" title="Toggle Fullscreen (F)" aria-label="Toggle fullscreen">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide Overview Modal -->
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="Slide Overview">
+    <div class="overview-head">
+      <div>
+        <h2 style="font-size:22px;font-weight:800;">Slide Overview — REW.ai</h2>
+        <p style="font-size:13px;color:var(--ink-600);margin-top:2px;">Click any slide to jump directly, or press <span class="kbd">Esc</span> to close.</p>
+      </div>
+      <button class="close-btn" id="closeOverviewBtn">Close (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const progressFill = document.getElementById('progressFill');
+      const slideCounter = document.getElementById('slideCounter');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const closeOverviewBtn = document.getElementById('closeOverviewBtn');
+
+      let current = 0;
+
+      // Fit 1280x720 stage cleanly into any viewport without overflow or clipping
+      function scaleStage() {
+        const pad = window.innerWidth <= 1280 || window.innerHeight <= 720 ? 0 : 24;
+        const scaleX = (window.innerWidth - pad) / 1280;
+        const scaleY = (window.innerHeight - pad) / 720;
+        const scale = Math.min(scaleX, scaleY);
+        stage.style.transform = `scale(${scale})`;
+        stage.style.borderRadius = pad === 0 ? '0px' : '16px';
+      }
+
+      window.addEventListener('resize', scaleStage);
+      scaleStage();
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function updateOverviewActive() {
+        const cards = overviewGrid.querySelectorAll('.ov-card');
+        cards.forEach((c, idx) => c.classList.toggle('current', idx === current));
+      }
+
+      function goTo(index) {
+        const target = Math.max(0, Math.min(total - 1, index));
+        if (target === current && slides[current].classList.contains('active')) {
+          return;
+        }
+        slides.forEach((slide, idx) => {
+          slide.classList.remove('active', 'prev');
+          if (idx < target) {
+            slide.classList.add('prev');
+          } else if (idx === target) {
+            slide.classList.add('active');
+          }
+        });
+        current = target;
+        slideCounter.textContent = `${pad2(current + 1)} / ${pad2(total)}`;
+        progressFill.style.width = `${((current + 1) / total) * 100}%`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        updateOverviewActive();
+        try {
+          history.replaceState(null, '', `#slide-${current + 1}`);
+        } catch (_) {}
+      }
+
+      function next() { if (current < total - 1) goTo(current + 1); }
+      function prev() { if (current > 0) goTo(current - 1); }
+
+      // Build Overview Grid
+      slides.forEach((slide, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'ov-card' + (idx === 0 ? ' current' : '');
+        btn.innerHTML = `
+          <span class="ov-num">SLIDE ${pad2(idx + 1)}</span>
+          <span class="ov-title">${slide.dataset.title || 'Slide ' + (idx + 1)}</span>
+          <span class="ov-tag">${slide.dataset.tag || ''}</span>
+        `;
+        btn.addEventListener('click', () => {
+          goTo(idx);
+          toggleOverview(false);
+        });
+        overviewGrid.appendChild(btn);
+      });
+
+      function toggleOverview(force) {
+        const isOpen = overviewModal.classList.contains('open');
+        const nextState = typeof force === 'boolean' ? force : !isOpen;
+        overviewModal.classList.toggle('open', nextState);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      prevBtn.addEventListener('click', prev);
+      nextBtn.addEventListener('click', next);
+      overviewBtn.addEventListener('click', () => toggleOverview());
+      closeOverviewBtn.addEventListener('click', () => toggleOverview(false));
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+      overviewModal.addEventListener('click', (e) => {
+        if (e.target === overviewModal) toggleOverview(false);
+      });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (overviewModal.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key.toLowerCase() === 'g') {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'PageDown':
+          case ' ':
+            e.preventDefault();
+            next();
+            break;
+          case 'ArrowLeft':
+          case 'PageUp':
+          case 'Backspace':
+            e.preventDefault();
+            prev();
+            break;
+          case 'Home':
+            e.preventDefault();
+            goTo(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            goTo(total - 1);
+            break;
+          case 'g':
+          case 'G':
+            e.preventDefault();
+            toggleOverview(true);
+            break;
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+        }
+      });
+
+      // Touch swipe navigation
+      let touchStartX = 0;
+      let touchStartY = 0;
+      stage.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          if (dx < 0) next();
+          else prev();
+        }
+      }, { passive: true });
+
+      // Interactive Pipeline Stage Inspector (Slide 5)
+      const stageMeta = {
+        '1': {
+          badge: 'Stage 01 · Input',
+          text: 'Connects to target GitHub repository with read access for inspection and PR permission for verified patches.',
+          tag: 'Entry Point'
+        },
+        '2': {
+          badge: 'Stage 02 · Deterministic',
+          text: 'Runs Gitleaks, Semgrep, OSV/registry checks & Auto Repo Profiler before AI. Fake/unsafe packages trigger an immediate Hard Stop.',
+          tag: 'Gate 1: Supply-Chain Stop'
+        },
+        '3': {
+          badge: 'Stage 03 · Sandbox',
+          text: 'Boots the app inside a zero-internet container with seeded User A & B accounts. If boot fails, degrades honestly to Code-Only Mode.',
+          tag: 'Gate 2: Honest Fallback'
+        },
+        '4': {
+          badge: 'Stage 04 · Orchestrator',
+          text: 'One Lead Orchestrator with Skills, Tools & MCPs chunks the repo profile to beat context rot and spawns N moldable discovery agents.',
+          tag: 'Output: Suspect Sheet'
+        },
+        '5': {
+          badge: 'Stage 05 · Verifiers',
+          text: 'Fresh-eyes Verifier wave independently reproduces exploits, drops hallucinations, and records a Paired Normal-User Check.',
+          tag: 'Noise & Hallucination Filter'
+        },
+        '6': {
+          badge: 'Stage 06 · Worktree Fixers',
+          text: 'Parallel Fixers patch in isolated Git worktrees. Each fix must pass the 3-Way Gate (Builds + Exploit Blocked + Normal UX) within 3 retries.',
+          tag: 'Gate 3: 3-Way Verification'
+        },
+        '7': {
+          badge: 'Stage 07 · Merger Agent',
+          text: 'Combines verified worktree branches, resolves overlapping file conflicts (e.g., shared auth middleware), and re-runs the full test suite.',
+          tag: 'Conflict-Free Integration'
+        },
+        '8': {
+          badge: 'Deliverables',
+          text: 'Opens clean GitHub PRs with permanent PoC regression tests, plus SECURITY_ACTION_REQUIRED.md for manual steps like key rotation.',
+          tag: 'Final Output'
+        }
+      };
+
+      const pipeBadge = document.getElementById('pipeBadge');
+      const pipeText = document.getElementById('pipeText');
+      const pipeTag = document.getElementById('pipeTag');
+
+      document.querySelectorAll('.pipe-node').forEach((node) => {
+        node.addEventListener('mouseenter', () => {
+          const info = stageMeta[node.dataset.stage];
+          if (!info) return;
+          pipeBadge.textContent = info.badge;
+          pipeText.textContent = info.text;
+          pipeTag.textContent = info.tag;
+        });
+      });
+
+      // Hash restore on load
+      const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+      if (hashMatch) {
+        const idx = parseInt(hashMatch[1], 10) - 1;
+        if (idx >= 0 && idx < total) goTo(idx);
+      } else {
+        prevBtn.disabled = true;
+        progressFill.style.width = `${(1 / total) * 100}%`;
+      }
+    })();
+  </script>
+</body>
+</html>
