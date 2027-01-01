@@ -15,19 +15,23 @@ Instructions for AI coding agents working in this repository.
 - **Current state:** Specification, documentation, and pitch deck only. No source code yet.
 - **Key files:**
   - [PRODUCT.md](PRODUCT.md) — Canonical product & hardened architecture specification (source of truth).
+  - [PHASES.md](PHASES.md) — Phased vertical-slice delivery roadmap (`v0.1` → `v1.0`).
   - [README.md](README.md) — Project entry point.
   - [CONTRIBUTING.md](CONTRIBUTING.md) — Contribution workflow.
   - [SECURITY.md](SECURITY.md) — Vulnerability reporting and execution safety rules.
   - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Community standards.
   - [LICENSE](LICENSE) — MIT License.
-  - [misc-docs/project_idea_overview.md](misc-docs/project_idea_overview.md) — Archived v1 concept overview (superseded by `PRODUCT.md`).
   - [misc-docs/rew_presentation_001.html](misc-docs/rew_presentation_001.html) — Slide deck (11 slides, reflects v1 overview).
 
 ## Scope & Decisions
-- **Named external tools/targets only:** Gitleaks, Semgrep, OSV, npm/PyPI registries, Git (worktrees), GitHub (repos/PRs), MCP connectors (unspecified), OWASP Juice Shop.
-- **Architectural commitments (per [PRODUCT.md](PRODUCT.md)):** Local-first app with interactive local dashboard; Mode A Managed API-Key Harness default (Mode B BYO External Agent post-MVP); 3-tier stack onboarding (Tier 1 JS/TS MVP, Tier 2 Escape Hatch post-MVP, Tier 3 `Code-Only`); deterministic 1-by-1 Merge Queue (LLM Merger Agent cut).
-- **Undecided (do not assume or hardcode):** Implementation language, framework, LLM provider/model/API, orchestration SDK, container runtime, database, UI framework, packaging. Mark unchosen details as `TBD`.
-- **No unrequested scaffolding:** Do not create backend, agent, frontend, or package manifests unless explicitly instructed.
+- **Named external tools/targets:** `Gitleaks`, `Semgrep`, `OSV` (`osv-scanner`), npm/PyPI registries, Git (worktrees), GitHub (repos/PRs), Docker Engine, ACP CLIs (`agy acp`, `claude-agent-acp`, `codex-acp`), MCP (`rmcp`), OWASP Juice Shop.
+- **Architectural commitments (per [PRODUCT.md](PRODUCT.md)):** Local-first Rust app with lightweight embedded browser dashboard; unified `AgentRuntime` (Mode A Direct-API Harness for untrusted repos & benchmarks + Mode B ACP Adapter for BYOS/BYO-Key local DX with `rmcp` MCP tools); 3-tier stack onboarding (Tier 1 JS/TS MVP, Tier 2 Escape Hatch post-MVP, Tier 3 `Code-Only`); deterministic 1-by-1 Merge Queue (LLM Merger Agent cut).
+- **Finalized Tech Stack (per [PRODUCT.md](PRODUCT.md#43-finalized-tech-stack--workspace-layout)):**
+  - **Engine & CLI:** Rust (Edition 2024) Cargo workspace (`rew-core`, `rew-sandbox`, `rew-agents`, `rew-oracle`, `rew-server`, `rew-cli`) + `tokio`.
+  - **Daemon & UI:** `axum` + JSON-RPC (WS) + SSE + `rust-embed` serving React 19 + Vite + Radix UI + Tailwind CSS + Jotai + TanStack Query + Shiki on `127.0.0.1` (zero Electron overhead).
+  - **Agents & MCP:** `agent-client-protocol` (ACP) + `rmcp` + thin `reqwest`/`serde`/`schemars` `LlmProvider` (OpenAI/Anthropic/Gemini/OpenAI-compatible).
+  - **Sandbox & Persistence:** Docker Engine (`bollard` + `tar`, zero host mounts) + bundled SQLite (`sqlx`) + `octocrab` (GitHub PRs) + standalone `rew-oracle` binary.
+- **No unrequested scaffolding:** Do not create Cargo, backend, agent, or frontend files unless explicitly instructed.
 
 ## Engine Invariants (When Code Is Added)
 1. **Free checks first:** Run deterministic scans (`Gitleaks`, `Semgrep`, `OSV`/registry) before LLM calls; exclude `Gitleaks`-flagged files/secrets from LLM prompts.

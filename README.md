@@ -6,7 +6,7 @@ Open-source, local-first autonomous AI security reviewer and auto-fixer (8th-sem
 
 Point REW.ai at a local or cloned GitHub repo via its local interactive dashboard. Fast deterministic checks scan and enforce supply-chain safety before any code runs, scoped agents discover and independently reproduce real exploits inside a zero-internet sandbox, isolated Fixers patch them under a sandboxed 3-way verification gate, and a deterministic 1-by-1 Merge Queue delivers verified local branches or GitHub Pull Requests.
 
-> **Status:** Specification & documentation phase only. See [PRODUCT.md](PRODUCT.md) for the canonical product and architecture spec. Implementation language, frameworks, LLM provider/API, orchestration SDK, container runtime, database, UI framework, and packaging are **TBD**.
+> **Status:** Specification & documentation phase (tech stack & phased roadmap finalized; code scaffolding pending). See [PRODUCT.md](PRODUCT.md) for the canonical spec and [PHASES.md](PHASES.md) for the `v0.1` → `v1.0` delivery plan.
 
 ---
 
@@ -37,18 +37,20 @@ Existing static scanners drown users in false positives; naive single-prompt AI 
 | File | Purpose |
 | --- | --- |
 | [PRODUCT.md](PRODUCT.md) | Canonical product & hardened v2 architecture specification |
+| [PHASES.md](PHASES.md) | Phased vertical-slice delivery roadmap (`v0.1` → `v1.0`) |
 | [AGENTS.md](AGENTS.md) | Rules and context for AI coding agents |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 | [SECURITY.md](SECURITY.md) | Security policy, trust invariants, and vulnerability disclosure |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards |
 | [LICENSE](LICENSE) | MIT License |
-| [misc-docs/project_idea_overview.md](misc-docs/project_idea_overview.md) | Archived v1 concept overview (superseded by `PRODUCT.md`) |
 | [misc-docs/rew_presentation_001.html](misc-docs/rew_presentation_001.html) | Interactive 11-slide capstone deck (reflects v1 overview) |
-| [misc-docs/rew_architecture_v2.md](misc-docs/rew_architecture_v2.md) | Intermediate v2 architecture & sequence diagrams |
 
 ## Tech Stack
-- **Planned external tools/targets:** Gitleaks, Semgrep, OSV, npm/PyPI registries, Git worktrees, GitHub, MCP connectors, OWASP Juice Shop.
-- **TBD:** Implementation language, frameworks, LLM provider/API, orchestration SDK, container runtime, database, UI framework, packaging.
+- **Core Engine & CLI:** Rust (Edition 2024, `tokio` Cargo workspace: `rew-core`, `rew-sandbox`, `rew-agents`, `rew-oracle`, `rew-server`, `rew-cli`)
+- **Daemon & Local Dashboard:** `axum` (JSON-RPC WS + SSE + `rust-embed`) serving React 19 + Vite + Radix UI + Tailwind CSS + Jotai + TanStack Query + Shiki on `127.0.0.1`
+- **Agent Layer:** Unified `AgentRuntime` — **ACP** (`agent-client-protocol` for `agy acp`, `claude-agent-acp`, `codex-acp` via existing subscription or API key) + **MCP** (`rmcp`) + thin Direct-API `LlmProvider` (`reqwest`/`serde`/`schemars`)
+- **Sandbox & Persistence:** Docker Engine (`bollard` + `tar`, zero host mounts), bundled SQLite (`sqlx`), GitHub API (`octocrab`)
+- **Deterministic Tools & Targets:** `Gitleaks`, `Semgrep`, `OSV` (`osv-scanner`), npm/PyPI registries, Git worktrees, OWASP Juice Shop
 
 ## License
 [MIT](LICENSE)

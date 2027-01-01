@@ -2,7 +2,7 @@
 
 **REW.ai** (**R**eview · **E**xploit-Verify · **W**orktree-Patch) is an open-source, local-first autonomous security auditing and patching application (8th-semester capstone).
 
-> **Scope & Stack Policy:** Implementation language, frameworks, LLM provider/API, orchestration SDK, container runtime, database, UI framework, and deployment packaging are **TBD** per [AGENTS.md](AGENTS.md). External tools/targets currently committed are strictly `Gitleaks`, `Semgrep`, `OSV`, npm/PyPI registries, Git (worktrees), GitHub (repos/PRs), MCP connectors (unspecified), and OWASP Juice Shop.
+> **Stack & Scope:** Finalized Rust + lightweight embedded React web UI stack (see [Section 4.3](#43-finalized-tech-stack--workspace-layout)). Committed external tools/targets: `Gitleaks`, `Semgrep`, `OSV` (`osv-scanner`), npm/PyPI registries, Git (worktrees), GitHub (repos/PRs), Docker Engine, ACP (`agy acp`, `claude-agent-acp`, `codex-acp`), MCP (`rmcp`), and OWASP Juice Shop.
 
 ---
 
@@ -32,7 +32,7 @@ REW.ai runs locally on a developer's machine against a local or cloned GitHub re
 
 ## 2. End-to-End User Experience (Functional Walkthrough)
 
-Users download or clone REW.ai, connect their own LLM API key (or an opt-in external coding agent adapter), point it at a local or cloned GitHub repository, and operate it through a local interactive dashboard.
+Users download or clone REW.ai, connect either an existing local coding agent via **ACP** (reusing their Claude Code, Codex CLI, or Antigravity subscription or API key) or a direct LLM API key, point it at a local or cloned GitHub repository, and operate it through a lightweight local browser dashboard served by the Rust daemon.
 
 1. **Select Target Repository (Commit-Pinned):** User selects a local repo path or GitHub repo URL. REW.ai pins an immutable commit SHA snapshot—never touching the user's active branch or uncommitted work.
 2. **Pre-Checks & Setup Checkpoint (HITL #1):** Deterministic tools scan for secrets, static patterns, and unsafe dependencies. If a Tier 1 supply-chain hazard is detected, execution halts immediately with an urgent report. Otherwise, REW.ai prepares the sandbox. If auto-detection lacks synthetic environment placeholders, start commands, or test accounts, the dashboard prompts the user once (accepting synthetic test values only—blocking real production credentials) or lets the user opt into `Code-Only` mode.
@@ -48,11 +48,11 @@ Users download or clone REW.ai, connect their own LLM API key (or an opt-in exte
 
 REW.ai explicitly separates **Agent Execution Modes** and **Repository Onboarding Tiers** so security guarantees are never overstated.
 
-### 3.1 Agent Execution Modes
-- **Mode A — Hardened Managed Harness (Default, Untrusted-Repo Safe, Benchmark Mode):** User supplies an LLM API key via REW's managed agentic harness (`TBD`). REW controls the tool loop end-to-end: zero host shell, strict per-role least-privilege tool schemas, typed JSON/Oracle enforcement, exact token accounting, and automatic stripping of repo-planted agent config files.
-- **Mode B — BYO External Coding Agent Adapter (Post-MVP / Opt-In, Scoped):** Lets users plug in an existing external CLI coding agent. Because host `cwd` confinement is **not** a security boundary, Mode B operates strictly under one of two explicit contracts:
-  1. *Sandboxed BYO:* External agent executes inside a container/OS sandbox mounting only the `.git`-stripped, secret-stripped, agent-config-stripped workspace with API-proxy egress only; OR
-  2. *Local-CLI Fixer-Only (Trusted/Self-Authored Repos Only):* User explicitly accepts local-CLI trust downgrade; REW restricts the external agent to diff generation (Track 6A) and enforces the Host Static Diff Guard + Zero-Net 3-Way Gate on every returned diff.
+### 3.1 Agent Execution Modes (Unified `AgentRuntime` Trait)
+- **Mode A — Hardened Direct-API Harness (Untrusted-Repo Safe, Benchmark Mode):** Thin Rust `LlmProvider` harness (`reqwest` + `serde` + `schemars`) supporting OpenAI, Anthropic, Gemini, and OpenAI-compatible API keys. REW controls the tool loop end-to-end: zero host shell, strict per-role least-privilege tool schemas, typed JSON/Oracle enforcement, exact token accounting, and automatic stripping of repo-planted agent config files.
+- **Mode B — ACP External Agent Adapter (`agent-client-protocol`, BYOS / BYO-Key, First-Class Local DX):** Drives `agy acp` (Antigravity CLI), `claude-agent-acp` (Claude Code), and `codex-acp` (Codex CLI) over JSON-RPC 2.0 `stdio` using existing subscriptions **or** API keys. REW injects host-side **`rmcp` MCP tools** (Sandbox Probes + schema-validated `submit_suspect`, `submit_oracle`, `submit_patch`) via `session/new` and enforces role-scoped ACP permission callbacks. Because host `cwd` confinement alone is **not** an OS security boundary against built-in CLI tools, Mode B operates strictly under one of two explicit contracts:
+  1. *Containerized ACP (Untrusted-Repo Safe):* External ACP CLI executes inside a restricted container mounting only the `.git`-stripped, secret-stripped, agent-config-stripped workspace with API/auth proxy egress only (no host `$HOME`, no `.git`, no GitHub tokens); OR
+  2. *Local ACP (Trusted / Self-Authored & Local Benchmark Repos):* User explicitly accepts local-CLI trust scope; REW strips repo agent configs, denies `terminal/*` and unauthorized `fs/write*` via ACP permission callbacks, and enforces the Host Static Diff Guard + Zero-Net 3-Way Gate + 1-by-1 Merge Queue on every returned patch.
 
 ### 3.2 Repository Onboarding Tiers (Stack-Agnostic Core)
 REW.ai's orchestration, verification oracles, diff guards, and deterministic merge queue are stack-agnostic; dependency mirroring, runtime boot, and DB reset are ecosystem-specific.
@@ -68,10 +68,10 @@ REW.ai's orchestration, verification oracles, diff guards, and deterministic mer
 
 | Mode / Tier | Untrusted-Repo Safe? | Supply-Chain Hard Stop | Zero-Net Build | Zero-Net Runtime | Automated AI PRs |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| **Mode A + Tier 1** (MVP Default) | **Yes** | Full (Registry + `OSV` + Specifiers) | **Yes** | **Yes** | **Yes** (Live-Verified) |
+| **Mode A + Tier 1** (Hardened / Benchmark) | **Yes** | Full (Registry + `OSV` + Specifiers) | **Yes** | **Yes** | **Yes** (Live-Verified) |
 | **Mode A + Tier 2A** (Pre-Built Image) | Moderate (No mirror audit) | Partial (`Gitleaks`/`Semgrep`/Lockfile `OSV`) | N/A (Pre-built) | **Yes** | **Yes** (Live-Verified) |
 | **Mode A + Tier 2B** (Trusted Build) | Self-authored repos only | Partial (`Gitleaks`/`Semgrep`/Lockfile `OSV`) | No (1-time isolated) | **Yes** | **Yes** (Live-Verified) |
-| **Mode B** (BYO External Agent) | Only if containerized/proxied (Local-CLI Fixer-Only: self-authored repos only) | Same as selected Tier | Same as Tier | **Yes** | Fixer diffs gated by 3-Way Gate |
+| **Mode B** (ACP: `agy`/`claude`/`codex`) | Containerized ACP: **Yes** · Local ACP: trusted/self-authored repos only | Same as selected Tier | Same as Tier | **Yes** | **Yes** (Diff Guard + 3-Way Gate) |
 | **Tier 3** (`Code-Only` Fallback) | **Yes** (No code executed) | Static (`Gitleaks`/`Semgrep`/`OSV`) | N/A | N/A | **No** (`SECURITY_ACTION_REQUIRED.md` only) |
 
 ---
@@ -102,7 +102,7 @@ flowchart TD
         GATE["Sandboxed 3-Way Gate (Fresh DB Reset Per Check)"]
     end
 
-    subgraph Z3["TRUST ZONE 3 · Pluggable Agent Layer (Mode A Hardened Default · Mode B Scoped BYO)"]
+    subgraph Z3["TRUST ZONE 3 · Unified AgentRuntime (Mode A Direct API · Mode B ACP + rmcp MCP)"]
         ORCH["4. Lead Orchestrator (Auth-Middleware Pre-Pass + Slice Plan)"]
         DISC["N Scoped Discovery Agents (Read-Only Code + Queued Sandbox Probes)"]
         VER["5. Fresh-Eyes Verifier Wave (Clean Context · 4 Oracle Templates)"]
@@ -149,6 +149,23 @@ flowchart TD
 5. **No real secrets sent to LLMs, injected via Setup, or committed to PRs:** `.env` files are never mounted; Setup enforces synthetic placeholders (`rew_dummy_*`); `Gitleaks`-flagged source files and secret literals are excluded/scrubbed from LLM prompts and logs; zero-internet sandboxes prevent exfiltration of any secret already hardcoded in source; committed regression oracles use symbolic variables (`$REW_ADMIN_USER`, `$REW_USER_A_PASS`) only.
 6. **Fresh DB state per check:** Destructive exploits never contaminate subsequent checks (enforced via the 3-Level DB Reset Hierarchy).
 7. **Deterministic merge & PR authority:** No LLM holds GitHub PR tokens or unrestricted merge authority. All patches integrate through the host's 1-by-1 Merge Queue with cumulative verification.
+
+### 4.3 Finalized Tech Stack & Workspace Layout
+
+Protocol-first Rust engine driving an embedded, lightweight local web UI (zero Electron/desktop-shell RAM overhead on 16 GB laptops; trivially wrappable in Tauri v2/Electron post-MVP if needed).
+
+| Layer | Choice | Role |
+| --- | --- | --- |
+| **Core Language & Runtime** | **Rust (Edition 2024)** + **`tokio`** | Host orchestrator, trust-zone isolation, low RAM footprint alongside Docker sandboxes. |
+| **Cargo Workspace Crates** | `rew-core`, `rew-sandbox`, `rew-agents`, `rew-oracle`, `rew-server`, `rew-cli` | Enforces Trust Zone 1–3 boundaries at the crate level. |
+| **Host Daemon & Protocol** | **`axum`** + **`tower-http`** + JSON-RPC (WebSocket) + **SSE** + **`rust-embed`** | Serves embedded dashboard on `127.0.0.1`, streams live run events, handles HITL checkpoints. |
+| **Local Dashboard UI** | **React 19 + Vite + Radix UI + Tailwind CSS** + Jotai + TanStack Query + Shiki | Lightweight static bundle embedded into the Rust binary (opens in user's browser; zero extra runtime process). |
+| **Agent Layer (`rew-agents`)** | **`agent-client-protocol`** (ACP) + **`rmcp`** (MCP) + thin **`reqwest`/`serde`/`schemars`** `LlmProvider` | Unified `AgentRuntime`: Mode B ACP (`agy acp`, `claude-agent-acp`, `codex-acp` via subscription or API key) + Mode A direct API harness for untrusted repos & exact benchmark accounting. |
+| **Sandbox Runtime (`rew-sandbox`)** | **Docker Engine** via **`bollard`** + **`tar`** | `--network none` offline builds, `--internal` runtime bridge, `--cap-drop=ALL`, memory/CPU limits, `tar` upload (zero host mounts), immutable image commits. |
+| **Offline Mirror (Tier 1 JS/TS)** | **`reqwest`** + **`serde_json`** (lockfile parser + tarball cache) | Validates `package-lock.json`/`pnpm-lock.yaml` against npm registry + `OSV`, fetches verified tarballs on host (zero script exec) into read-only build archive. |
+| **Scanners, Git & Diff Guard** | Pinned CLIs (`gitleaks`, `semgrep`, `osv-scanner`, `git`) via `tokio::process::Command` + unified-diff parser + **`octocrab`** | Arg-array invocation (no shell), commit pinning, worktrees, deterministic Static Diff Guard, GitHub PR creation. |
+| **Oracle Runner (`rew-oracle`)** | Standalone static Rust binary (`clap` + `reqwest` + `serde_yaml`/`serde_json`) | Runs declarative HTTP specs (`$REW_*` env vars, semantic subset assertions) inside isolated Trust Zone 2 runner container and in CI (`.rew/oracles/`). |
+| **Local Persistence** | **SQLite** via **`sqlx`** (bundled SQLite + migrations) | Zero external DB daemon; stores runs, event logs, findings, oracles, HITL checkpoints, and token/latency metrics. |
 
 ---
 
@@ -197,12 +214,12 @@ flowchart TD
 
 ## 7. Capstone MVP vs. Post-MVP Roadmap
 
-To keep 8th-semester delivery focused and empirically validated, REW.ai separates core MVP from clean extension points:
+To keep 8th-semester delivery focused and empirically validated, REW.ai separates core MVP from clean extension points (see [PHASES.md](PHASES.md) for the runnable vertical-slice roadmap: **Phases 1–4 / `v0.1`–`v0.4`** = Capstone MVP, **Phases 5–6 / `v0.5`–`v1.0`** = Post-MVP / Full Release):
 
 | Track | Scope |
 | --- | --- |
-| **Capstone MVP (Shipped & Benchmarked)** | Local host orchestrator + minimal functional local dashboard (progress, Setup, Review/Apply/PR checkpoints) · **Mode A** Managed API-Key Harness · Local zero-internet sandbox (`max_sandboxes = 1–2`) + Level 1 DB reset · **Tier 1** JS/TS web app template + **Tier 3** `Code-Only` fallback · Full 7-stage pipeline (4 oracle templates, Track 6A/6B, 1-by-1 Merge Queue) · 2×2 empirical evaluation suite |
-| **Post-MVP / Stretch Interfaces** | **Mode B** BYO External Coding Agent adapter · **Tier 1** Python template & community templates · **Tier 2A/2B** Universal Escape Hatch · Level 2/3 DB resets · Optional isolated headless-browser runner for SPA DOM-XSS · Pluggable Remote Sandbox Backend · Cross-reboot crash resume · Optional lightweight pre-verification triage filter |
+| **Capstone MVP (Shipped & Benchmarked)** | Rust host orchestrator (`axum` + `sqlx` SQLite) + lightweight embedded React/Radix/Tailwind dashboard (`rust-embed`, local browser) · Unified `AgentRuntime`: **Mode B ACP Adapter** (`agy acp`, `claude-agent-acp`, `codex-acp` + `rmcp` MCP tools) **and** **Mode A** Direct-API Harness · Docker (`bollard` + `tar`) zero-internet sandbox (`max_sandboxes = 1–2`) + Level 1 DB reset · `rew-oracle` static CLI · **Tier 1** JS/TS template + **Tier 3** `Code-Only` fallback · Full 7-stage pipeline (4 oracle templates, Track 6A/6B, 1-by-1 Merge Queue) · 2×2 empirical evaluation suite |
+| **Post-MVP / Stretch Interfaces** | Containerized ACP profile for untrusted-repo Mode B · Optional Tauri v2 / Electron desktop wrapper (reusing JSON-RPC/SSE protocol) · **Tier 1** Python template & community templates · **Tier 2A/2B** Universal Escape Hatch · Level 2/3 DB resets · Optional isolated Playwright headless-browser runner for SPA DOM-XSS · Pluggable Remote Sandbox Backend · Cross-reboot crash resume · Optional lightweight pre-verification triage filter |
 
 **Intentionally Excluded:** LLM Merger Agent (replaced by deterministic 1-by-1 Merge Queue), automated LLM PRs in `Code-Only` mode, multi-tenant SaaS control plane, and mandatory dual-API dependencies.
 
