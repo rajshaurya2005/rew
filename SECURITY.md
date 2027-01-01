@@ -2,7 +2,7 @@
 
 ## Scope
 REW.ai is currently **specification & documentation only** (no executable runtime yet). Security reports still apply to:
-- Unsafe architecture, trust-boundary, or sandbox design flaws in [PRODUCT.md](PRODUCT.md) or [misc-docs/project_idea_overview.md](misc-docs/project_idea_overview.md)
+- Unsafe architecture, trust-boundary, or sandbox design flaws in [PRODUCT.md](PRODUCT.md)
 - Accidentally committed secrets or sensitive data
 - Malicious content or XSS issues in [misc-docs/rew_presentation_001.html](misc-docs/rew_presentation_001.html)
 
