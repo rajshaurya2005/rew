@@ -3,7 +3,7 @@
 Contributions are welcome during both the design phase and future implementation.
 
 ## Current Phase
-Docs, architecture, and pitch deck only. **Do not open PRs adding backend/agent/UI code** until the core tech stack and architecture are finalized via an Issue or RFC.
+Specification, architecture docs, and pitch deck only (see [PRODUCT.md](PRODUCT.md)). **Do not open PRs adding backend/agent/UI code** until the core tech stack and architecture are finalized via an Issue or RFC.
 
 ## Ways to Contribute
 - Architecture feedback and edge cases
@@ -15,12 +15,12 @@ Docs, architecture, and pitch deck only. **Do not open PRs adding backend/agent/
 ## Workflow
 1. Fork the repository and create a branch (`docs/<topic>`, `fix/<topic>`, or `feat/<topic>`).
 2. Keep changes focused and minimal.
-3. Update related docs if you change architecture or invariants.
+3. Update [PRODUCT.md](PRODUCT.md) and related docs if you change architecture or invariants.
 4. Open a Pull Request using [PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md).
 
 ## Guidelines
 - **Concise prose:** Avoid filler; prefer bullets and tables.
-- **Stay stack-agnostic (for now):** Mark unchosen languages, providers, runtimes, or UIs as `TBD`.
+- **Stay stack-agnostic (for now):** Mark unchosen languages, frameworks, LLM providers, container runtimes, DBs, or UI frameworks as `TBD`.
 - **No secrets:** Never commit API keys, tokens, credentials, or `.env` files.
 - **Authorized targets only:** Any PoC or exploit example must target local/benchmark apps (e.g., OWASP Juice Shop) or synthetic code.
 - **AI agents:** If using an AI assistant, follow [AGENTS.md](AGENTS.md).

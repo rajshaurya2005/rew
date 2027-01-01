@@ -1,5 +1,7 @@
 # Autonomous AI Security Reviewer & Auto-Fixer — Project Idea Overview
 
+> **Archived v1 Concept:** Superseded by [PRODUCT.md](../PRODUCT.md), which is the canonical product and hardened architecture specification (local-first dashboard, deterministic 1-by-1 Merge Queue, trust boundaries, 4 oracle templates, and updated capstone evaluation plan).
+
 > **One-Line Pitch:** Connect a GitHub repository; fast automated checks scan the basics and map the codebase, an AI Orchestrator dynamically dispatches specialist agents to find and double-check real security flaws, isolated fixer agents patch them in separate workspaces, and a Merger Agent opens clean, verified GitHub Pull Requests.
 
 > **Note on Deployment & UI:** Whether this system runs locally on a developer's machine or remotely on a cloud server—and how its interface looks—is **TBD (to be decided later)**. This document focuses purely on **what the core engine does and how it works**.
