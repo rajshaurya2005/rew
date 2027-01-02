@@ -310,6 +310,16 @@ pub enum VerificationStatus {
     Error,
 }
 
+impl VerificationStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Verified => "verified",
+            Self::Dropped => "dropped",
+            Self::Error => "error",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct VerificationRecord {
     pub suspect_id: Uuid,

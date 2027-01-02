@@ -6,7 +6,7 @@ use crate::error::RewResult;
 use crate::types::{
     CodeOnlyFinding, EventRecord, Finding, LlmUsage, RedactedSecretRecord, RunConfig, RunId,
     RunOutcome, SecretHit, SemgrepHit, SnapshotManifest, SupplyChainIssue, Suspect,
-    VerificationRecord,
+    VerificationRecord, VerificationStatus,
 };
 
 #[async_trait]
@@ -50,6 +50,12 @@ pub trait RunStore: Send + Sync {
     ) -> RewResult<()>;
     async fn record_semgrep_hit(&self, run_id: RunId, hit: &SemgrepHit) -> RewResult<()>;
     async fn upsert_suspect(&self, run_id: RunId, suspect: &Suspect) -> RewResult<()>;
+    async fn update_suspect_status(
+        &self,
+        run_id: RunId,
+        suspect_id: Uuid,
+        status: VerificationStatus,
+    ) -> RewResult<()>;
     async fn record_verified_finding(
         &self,
         run_id: RunId,
@@ -62,6 +68,7 @@ pub trait RunStore: Send + Sync {
         finding_id: Uuid,
         spec: &OracleSpec,
         yaml_path: Option<&str>,
+        passed: bool,
     ) -> RewResult<()>;
     async fn record_code_only_finding(
         &self,

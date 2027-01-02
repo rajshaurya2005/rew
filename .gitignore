@@ -1,6 +1,5 @@
 target/
 .rew-run/
-*.sqlite
 *.sqlite*
 .env
 .env.*
