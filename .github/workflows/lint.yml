@@ -1,0 +1,69 @@
+name: Lint
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run repo policy & comment checks
+        run: python3 scripts/check_code.py
+
+      - name: Detect toolchains
+        id: detect
+        run: |
+          test -f Cargo.toml && echo "rust=true" >> "$GITHUB_OUTPUT" || echo "rust=false" >> "$GITHUB_OUTPUT"
+          test -f eslint.config.mjs && test -x node_modules/.bin/eslint && echo "eslint=true" >> "$GITHUB_OUTPUT" || echo "eslint=false" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Rust toolchain
+        if: steps.detect.outputs.rust == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust format check
+        if: steps.detect.outputs.rust == 'true'
+        run: cargo fmt --all -- --check
+
+      - name: Rust clippy check
+        if: steps.detect.outputs.rust == 'true'
+        run: >
+          cargo clippy --workspace --all-targets --
+          -D warnings
+          -F unsafe_code
+          -D clippy::unwrap_used
+          -D clippy::expect_used
+          -D clippy::panic
+          -D clippy::todo
+          -D clippy::unimplemented
+          -D clippy::dbg_macro
+          -D clippy::cognitive_complexity
+          -D clippy::too_many_lines
+          -D clippy::excessive_nesting
+          -D clippy::needless_collect
+          -D clippy::inefficient_to_string
+          -D clippy::clone_on_ref_ptr
+          -D clippy::large_enum_variant
+          -D clippy::manual_let_else
+          -D clippy::redundant_clone
+          -D clippy::or_fun_call
+          -D clippy::await_holding_lock
+          -D clippy::let_underscore_future
+          -D clippy::unused_async
+          -D clippy::wildcard_imports
+
+      - name: ESLint check
+        if: steps.detect.outputs.eslint == 'true'
+        run: ./node_modules/.bin/eslint .

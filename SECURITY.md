@@ -1,26 +1,16 @@
 # Security Policy
 
 ## Scope
-REW.ai is currently **specification & documentation only** (no executable runtime yet). Security reports still apply to:
-- Unsafe architecture, trust-boundary, or sandbox design flaws in [PRODUCT.md](PRODUCT.md)
-- Accidentally committed secrets or sensitive data
-- Malicious content or XSS issues in [misc-docs/rew_presentation_001.html](misc-docs/rew_presentation_001.html)
+REW.ai is currently spec, docs, and CI only. Reports cover unsafe design in [PRODUCT.md](PRODUCT.md), leaked secrets, or issues in `misc-docs/rew_presentation_001.html`.
 
-## Reporting a Vulnerability
-- **Do not** open a public Issue for exploitable vulnerabilities or leaked secrets.
-- Report privately via **GitHub Security Advisories** (`Security` tab → `Report a vulnerability`) or directly to the repository maintainers.
-- Include: affected file/component, impact, reproduction steps, and suggested mitigation (if known).
+## Reporting
+- Do **not** open public Issues for vulnerabilities or leaked secrets.
+- Report privately via **GitHub Security Advisories** (`Security` → `Report a vulnerability`) or directly to maintainers.
+- Best-effort response: 72h ack, 7d assessment.
 
-## Response Targets
-Best-effort (student capstone project):
-- Acknowledgement: within 72 hours
-- Assessment / status update: within 7 days
-
-## Safe Testing & Execution Rules
-When implementing or benchmarking REW.ai:
-- Never scan or exploit repositories/services without explicit authorization.
-- Never execute repo code during dependency fetching; enforce the Tier 1 supply-chain hard stop (`OSV MAL-*`, missing registry package, disallowed specifiers) before building an offline mirror.
-- Run all install, build, test, and exploit checks strictly inside isolated, zero-internet, `.git`-stripped, agent-config-stripped sandboxes with zero host-filesystem mounts.
-- Never execute LLM-authored PoC scripts or repo build/test commands on the host machine.
-- Never mount `.env` files, paste real production credentials into Setup, send `Gitleaks`-flagged secrets to LLM APIs, or commit literal credentials into `.rew/oracles/` PR regression specs.
-- Rotate any secret immediately if discovered in Git history.
+## Safe Execution Rules
+- Test/benchmark only against authorized local or synthetic targets.
+- Enforce Tier 1 supply-chain hard stops before fetching or building; never execute repo code on the host.
+- Run install/build/test/exploit checks inside zero-internet, `.git`/agent-config-stripped sandboxes with zero host mounts.
+- Never execute LLM-authored scripts on the host, mount `.env*`, send `Gitleaks`-flagged secrets to LLMs, or commit literal secrets in `.rew/oracles/`.
+- Rotate any secret found in Git history immediately.
