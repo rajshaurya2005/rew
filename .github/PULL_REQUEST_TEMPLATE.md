@@ -11,6 +11,7 @@
 - [ ] Feature (requires approved Issue/RFC)
 
 ## Checklist
+- [ ] Target issue is labeled `status:ready` (all prior waves closed; enforced by `wave-gate`)
 - [ ] Minimal, concise diff (no filler or unrelated changes)
 - [ ] No secrets or credentials committed
 - [ ] Consistent with finalized tech stack in [PRODUCT.md](../PRODUCT.md) and phased scope in [PHASES.md](../PHASES.md)
